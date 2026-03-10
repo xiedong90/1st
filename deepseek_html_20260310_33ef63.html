@@ -1,0 +1,4515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>投资持仓管理（带智能导入覆盖）</title>
+    <style>
+        /* 保留原有样式，仅增加增减持金额显示 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", Arial, sans-serif;
+        }
+
+        body {
+            background-color: #f0f2f5;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+            color: #333;
+        }
+
+        h1 {
+            color: #165DFF;
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #165DFF;
+            font-weight: 600;
+        }
+
+        .top-actions {
+            text-align: right;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .manage-type-btn {
+            background-color: #165DFF;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .chart-btn {
+            background-color: #00B42A;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .chart-btn:hover {
+            background-color: #009923;
+            box-shadow: 0 4px 8px rgba(0, 180, 42, 0.2);
+        }
+
+        .drip-btn {
+            background-color: #722ED1;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .drip-btn:hover {
+            background-color: #5a1fb0;
+            box-shadow: 0 4px 8px rgba(114, 46, 209, 0.2);
+        }
+
+        .report-btn {
+            background-color: #FF7D00;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .report-btn:hover {
+            background-color: #e06e00;
+            box-shadow: 0 4px 8px rgba(255, 125, 0, 0.2);
+        }
+
+        /* 折叠面板样式 */
+        .collapse-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e8ebf0;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .collapse-header {
+            padding: 15px 20px;
+            background: #f5f8ff;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e1e8ff;
+            transition: background-color 0.2s;
+        }
+
+        .collapse-header:hover {
+            background: #e8f3ff;
+        }
+
+        .collapse-title {
+            font-size: 16px;
+            color: #165DFF;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .collapse-icon {
+            font-size: 14px;
+            color: #165DFF;
+            transition: transform 0.3s;
+        }
+
+        .collapse-content {
+            padding: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            background: white;
+        }
+
+        .collapse-content.expanded {
+            max-height: 900px;
+            padding: 25px;
+        }
+
+        /* 弹窗样式 */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .modal-content {
+            background-color: white;
+            width: 80%;
+            max-width: 700px;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #86909C;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            color: #165DFF;
+            margin-bottom: 25px;
+            font-weight: 600;
+        }
+
+        .modal-sm .modal-content {
+            max-width: 400px;
+        }
+
+        .modal-lg .modal-content {
+            max-width: 900px;
+        }
+
+        /* 投资报告弹窗样式 */
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .report-left-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .report-export-current-btn {
+            background-color: #00B42A;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .report-export-current-btn:hover {
+            background-color: #009923;
+        }
+
+        .report-batch-update-btn {
+            background-color: #722ED1;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .report-batch-update-btn:hover {
+            background-color: #5a1fb0;
+        }
+
+        .report-filter {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            align-items: flex-end;
+        }
+
+        .report-filter-group {
+            flex: 1;
+        }
+
+        .report-filter-group label {
+            font-size: 13px;
+            margin-bottom: 5px;
+        }
+
+        .report-summary {
+            background: #f5f8ff;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid #e1e8ff;
+        }
+
+        .report-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        .report-summary-item {
+            text-align: center;
+        }
+
+        .report-summary-label {
+            font-size: 13px;
+            color: #86909C;
+            margin-bottom: 5px;
+        }
+
+        .report-summary-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1d2129;
+        }
+
+        .report-summary-value.profit {
+            color: #00B42A;
+        }
+
+        .report-summary-value.loss {
+            color: #F53F3F;
+        }
+
+        .report-date-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .report-date-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #165DFF;
+        }
+
+        .report-nav-btn {
+            padding: 8px 16px;
+            border: 1px solid #e1e8ff;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #4e5969;
+        }
+
+        .report-nav-btn:hover {
+            background: #f5f8ff;
+        }
+
+        .report-nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .report-table {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #e8ebf0;
+            border-radius: 8px;
+        }
+
+        .report-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .report-table th {
+            background: #f5f8ff;
+            padding: 12px 15px;
+            text-align: left;
+            font-size: 13px;
+            color: #165DFF;
+            font-weight: 600;
+            border-bottom: 2px solid #e1e8ff;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .report-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f0f2f5;
+            font-size: 13px;
+        }
+
+        .report-table tr:hover td {
+            background-color: #f8faff;
+        }
+
+        .report-table .profit {
+            color: #00B42A;
+            font-weight: 500;
+        }
+
+        .report-table .loss {
+            color: #F53F3F;
+            font-weight: 500;
+        }
+
+        .report-empty {
+            text-align: center;
+            padding: 40px;
+            color: #86909C;
+        }
+
+        .report-loading {
+            text-align: center;
+            padding: 40px;
+            color: #165DFF;
+        }
+
+        .report-footer {
+            margin-top: 20px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .report-export-btn {
+            background: #165DFF;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        /* 饼图容器 */
+        .chart-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .pie-chart {
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            background: conic-gradient(
+                var(--color-1) 0deg var(--angle-1),
+                var(--color-2) var(--angle-1) var(--angle-2),
+                var(--color-3) var(--angle-2) var(--angle-3),
+                var(--color-4) var(--angle-3) var(--angle-4),
+                var(--color-5) var(--angle-4) var(--angle-5),
+                var(--color-6) var(--angle-5) var(--angle-6),
+                var(--color-7) var(--angle-6) var(--angle-7),
+                var(--color-8) var(--angle-7) var(--angle-8)
+            );
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .chart-legend {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            width: 100%;
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 15px;
+            background: #f8faff;
+            border-radius: 8px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 6px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }
+
+        .legend-text {
+            flex: 1;
+            font-size: 13px;
+            color: #4e5969;
+        }
+
+        .legend-value {
+            font-weight: 600;
+            color: #165DFF;
+            margin-left: 5px;
+        }
+
+        .legend-percent {
+            font-size: 12px;
+            color: #86909C;
+            margin-left: 5px;
+        }
+
+        .no-data-chart {
+            text-align: center;
+            padding: 60px 30px;
+            background: #f8faff;
+            border-radius: 12px;
+            color: #86909C;
+            font-size: 16px;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1.8fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 1200px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 仓位类型（大类）相关样式 */
+        .type-item {
+            padding: 15px;
+            border-bottom: 1px solid #f0f2f5;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            cursor: grab;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            background-color: #f8faff;
+        }
+
+        .type-item:hover {
+            background-color: #e8f3ff;
+        }
+
+        .type-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .type-main-info {
+            flex: 1;
+        }
+
+        .type-main-name {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sub-type-list {
+            margin-left: 20px;
+            margin-top: 8px;
+            background-color: white;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #e1e8ff;
+        }
+
+        .sub-type-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 0;
+            font-size: 14px;
+            border-bottom: 1px solid #f0f2f5;
+        }
+
+        .sub-type-item:last-child {
+            border-bottom: none;
+        }
+
+        .sub-type-name {
+            flex: 1;
+        }
+
+        .sub-type-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .type-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .type-btn {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .type-btn-view {
+            background-color: #165DFF;
+            color: white;
+        }
+
+        .type-btn-delete {
+            background-color: #F53F3F;
+            color: white;
+        }
+
+        .type-btn-edit {
+            background-color: #86909C;
+            color: white;
+        }
+
+        .type-btn-update {
+            background-color: #00B42A;
+            color: white;
+        }
+
+        .add-sub-type-form {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            margin-left: 20px;
+        }
+
+        .sub-type-input {
+            flex: 1;
+            padding: 8px 10px;
+            border: 1px solid #d0d7e3;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .form-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e8ebf0;
+        }
+
+        .form-title {
+            font-size: 18px;
+            color: #165DFF;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #4e5969;
+            font-weight: 500;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #d0d7e3;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+            background-color: #fafbfc;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #165DFF;
+            box-shadow: 0 0 0 3px rgba(22, 93, 255, 0.1);
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background-color: #165DFF;
+            color: white;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn-primary:hover {
+            background-color: #0047cc;
+            box-shadow: 0 4px 8px rgba(22, 93, 255, 0.2);
+        }
+
+        .btn-success {
+            background-color: #00B42A;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #009923;
+            box-shadow: 0 4px 8px rgba(0, 180, 42, 0.2);
+        }
+
+        .btn-danger {
+            background-color: #F53F3F;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #d43030;
+            box-shadow: 0 2px 6px rgba(245, 63, 63, 0.2);
+        }
+
+        .btn-secondary {
+            background-color: #86909C;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #6b7785;
+            box-shadow: 0 2px 6px rgba(134, 144, 156, 0.2);
+        }
+
+        .btn-outline {
+            background-color: white;
+            color: #165DFF;
+            border: 1px solid #165DFF;
+            padding: 8px 15px;
+        }
+
+        .btn-outline:hover {
+            background-color: #e8f3ff;
+        }
+
+        .stats-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e8ebf0;
+            margin-bottom: 20px;
+        }
+
+        .single-type-stats {
+            background: #f5f8ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #e1e8ff;
+            display: none;
+        }
+
+        .single-type-title {
+            font-size: 16px;
+            color: #165DFF;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .single-type-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .stats-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .stat-item {
+            background: #f5f8ff;
+            padding: 20px 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #e1e8ff;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #6b7785;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 600;
+            color: #1d2129;
+        }
+
+        .profit {
+            color: #00B42A;
+        }
+
+        .loss {
+            color: #F53F3F;
+        }
+
+        .stat-sub-value {
+            font-size: 14px;
+            color: #86909C;
+            margin-top: 5px;
+        }
+
+        /* 大类市值卡片 */
+        .category-stats-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e8ebf0;
+            margin-bottom: 20px;
+        }
+
+        .category-stats-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .category-stats-title {
+            font-size: 18px;
+            color: #165DFF;
+            font-weight: 600;
+        }
+
+        .overall-rate {
+            background: #f5f8ff;
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid #e1e8ff;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .overall-rate-label {
+            color: #4e5969;
+            font-weight: 500;
+        }
+
+        .overall-rate-value {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+
+        .category-item {
+            background: #f5f8ff;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e1e8ff;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .category-item:hover {
+            background: #e8f3ff;
+            transform: translateY(-2px);
+        }
+
+        .category-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #165DFF;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .category-name span {
+            font-size: 12px;
+            color: #86909C;
+            transition: transform 0.2s;
+        }
+
+        .category-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1d2129;
+            margin-bottom: 4px;
+        }
+
+        .category-rate {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .sub-category-list {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #e1e8ff;
+            display: none;
+        }
+
+        .sub-category-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 14px;
+        }
+
+        .sub-category-name {
+            color: #4e5969;
+        }
+
+        .sub-category-value {
+            font-weight: 500;
+            color: #1d2129;
+        }
+
+        .records-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e8ebf0;
+        }
+
+        .records-title {
+            font-size: 20px;
+            color: #165DFF;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #165DFF;
+            padding-bottom: 10px;
+        }
+
+        .title-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .total-market-value-badge {
+            background: #e8f3ff;
+            color: #165DFF;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .total-market-value-badge span {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .title-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .filter-area {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: end;
+        }
+
+        .filter-group {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .filter-group label {
+            font-size: 14px;
+            margin-bottom: 6px;
+        }
+
+        .filter-group select, .filter-group input {
+            padding: 8px 12px;
+            font-size: 13px;
+        }
+
+        .filter-btn {
+            background-color: #165DFF;
+            color: white;
+            padding: 8px 15px;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+
+        .filter-reset-btn {
+            background-color: #86909C;
+            color: white;
+            padding: 8px 15px;
+            font-size: 13px;
+            display: inline-block;
+        }
+
+        .records-list {
+            max-height: 500px;
+            overflow-y: auto;
+            border: 1px solid #e8ebf0;
+            border-radius: 8px;
+        }
+
+        .record-item {
+            padding: 18px 15px;
+            border-bottom: 1px solid #f0f2f5;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background-color 0.2s;
+        }
+
+        .record-item:hover {
+            background-color: #f8faff;
+        }
+
+        .record-item:last-child {
+            border-bottom: none;
+        }
+
+        .record-info {
+            flex: 1;
+        }
+
+        .record-type {
+            font-weight: 600;
+            color: #1d2129;
+            margin-bottom: 5px;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .record-tag {
+            background: #e8f3ff;
+            color: #165DFF;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: normal;
+        }
+
+        .adjust-badge {
+            background: #f5f8ff;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            color: #165DFF;
+            border: 1px solid #e1e8ff;
+        }
+
+        .adjust-amount-badge {
+            background: #e8f3ff;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            margin-left: 5px;
+        }
+
+        .adjust-amount-badge.profit {
+            background: #e8f8ff;
+            color: #00B42A;
+        }
+
+        .adjust-amount-badge.loss {
+            background: #ffeeee;
+            color: #F53F3F;
+        }
+
+        .record-details {
+            font-size: 13px;
+            color: #6b7785;
+            line-height: 1.6;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .detail-label {
+            color: #86909C;
+        }
+
+        .detail-value {
+            font-weight: 500;
+            color: #1d2129;
+        }
+
+        .detail-value.profit {
+            color: #00B42A;
+        }
+
+        .detail-value.loss {
+            color: #F53F3F;
+        }
+
+        .record-amount {
+            font-size: 16px;
+            font-weight: 600;
+            margin-left: 15px;
+            min-width: 80px;
+            text-align: right;
+            color: #1d2129;
+        }
+
+        .empty-tip {
+            text-align: center;
+            padding: 40px 30px;
+            color: #86909C;
+            font-size: 14px;
+        }
+
+        .records-footer {
+            padding: 15px;
+            background-color: #f8faff;
+            border-top: 1px solid #e1e8ff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 0 0 8px 8px;
+            font-weight: 500;
+        }
+
+        .footer-label {
+            font-size: 14px;
+            color: #6b7785;
+            font-weight: 500;
+        }
+
+        .footer-amount {
+            font-size: 18px;
+            font-weight: 600;
+            color: #165DFF;
+        }
+
+        /* 日志面板样式 */
+        .log-panel {
+            margin-top: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e8ebf0;
+            overflow: hidden;
+        }
+
+        .log-header {
+            background: #f5f8ff;
+            padding: 15px 20px;
+            border-bottom: 1px solid #e1e8ff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .log-title {
+            font-size: 16px;
+            color: #165DFF;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .log-count {
+            background: #165DFF;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .log-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .log-btn {
+            padding: 4px 10px;
+            font-size: 12px;
+            border: 1px solid #d0d7e3;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .log-btn:hover {
+            background: #f0f2f5;
+        }
+
+        .log-list {
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 10px 20px;
+            background: #fafbfc;
+        }
+
+        .log-item {
+            padding: 10px 0;
+            border-bottom: 1px dashed #e8ebf0;
+            font-size: 13px;
+            color: #4e5969;
+            line-height: 1.5;
+        }
+
+        .log-item:last-child {
+            border-bottom: none;
+        }
+
+        .log-time {
+            color: #86909C;
+            font-size: 12px;
+            margin-right: 10px;
+        }
+
+        .log-type {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            margin-right: 8px;
+            color: white;
+        }
+
+        .log-type-add {
+            background-color: #165DFF;
+        }
+
+        .log-type-edit {
+            background-color: #00B42A;
+        }
+
+        .log-type-delete {
+            background-color: #F53F3F;
+        }
+
+        .log-type-update {
+            background-color: #FF7D00;
+        }
+
+        .log-type-adjust {
+            background-color: #722ED1;
+        }
+
+        .log-type-import {
+            background-color: #722ED1;
+        }
+
+        .log-type-clear {
+            background-color: #F53F3F;
+        }
+
+        .log-type-type {
+            background-color: #86909C;
+        }
+
+        .expand-icon {
+            font-size: 14px;
+            color: #165DFF;
+            margin-left: 5px;
+            transition: transform 0.2s;
+        }
+
+        #importFile {
+            display: none;
+        }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #d0d7e3;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #165DFF;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f0f2f5;
+        }
+
+        .type-item.dragging {
+            opacity: 0.5;
+            background-color: #e1e8ff;
+        }
+
+        .type-list {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #e8ebf0;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            padding: 10px;
+            background-color: #fafbfc;
+        }
+
+        .add-main-type-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .main-type-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #d0d7e3;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        /* 增减持信息卡片 */
+        .adjust-info {
+            background: #f5f8ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border: 1px solid #e1e8ff;
+            font-size: 14px;
+        }
+
+        .adjust-info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .adjust-info-label {
+            color: #4e5969;
+        }
+
+        .adjust-info-value {
+            font-weight: 600;
+            color: #165DFF;
+        }
+
+        .adjust-info .profit, .adjust-info .loss {
+            font-weight: 600;
+        }
+
+        /* 图表统计样式 */
+        .chart-stats {
+            margin-top: 30px;
+            width: 100%;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e8ebf0;
+            overflow: hidden;
+        }
+
+        .stats-header {
+            padding: 15px 20px;
+            background: #f5f8ff;
+            border-bottom: 1px solid #e1e8ff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            color: #165DFF;
+        }
+
+        .stats-header span:last-child {
+            font-size: 16px;
+            color: #1d2129;
+        }
+
+        .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 12px;
+            padding: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 15px;
+            background: #f8faff;
+            border-radius: 8px;
+            border: 1px solid #e1e8ff;
+            transition: all 0.2s;
+        }
+
+        .legend-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 2px 8px rgba(22, 93, 255, 0.1);
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+
+        .legend-info {
+            flex: 1;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        .legend-name {
+            font-weight: 600;
+            color: #1d2129;
+            min-width: 80px;
+        }
+
+        .legend-value {
+            color: #165DFF;
+            font-weight: 600;
+        }
+
+        .legend-percent {
+            color: #00B42A;
+            font-weight: 600;
+            margin-left: auto;
+        }
+
+        .legend-percent.loss {
+            color: #F53F3F;
+        }
+
+        .pie-chart {
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            margin: 20px auto;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            transition: transform 0.3s;
+            border: 4px solid white;
+        }
+
+        .pie-chart:hover {
+            transform: scale(1.02);
+        }
+
+        .no-data-chart {
+            text-align: center;
+            padding: 60px 30px;
+            background: #f8faff;
+            border-radius: 12px;
+            color: #86909C;
+            font-size: 16px;
+            border: 2px dashed #e1e8ff;
+        }
+
+        /* 定投计划弹窗滚动条样式 */
+        .drip-plan-list {
+            scrollbar-width: thin;
+            scrollbar-color: #d0d7e3 #f0f2f5;
+            max-height: 350px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .drip-plan-item {
+            margin-right: 5px;
+        }
+
+        .drip-summary {
+            scrollbar-width: thin;
+            scrollbar-color: #d0d7e3 #f0f2f5;
+        }
+
+        /* 批量更新市值弹窗样式 */
+        .batch-update-list {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #e8ebf0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            background-color: #fafbfc;
+        }
+
+        .batch-update-item {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 15px;
+            border-bottom: 1px solid #e8ebf0;
+            background-color: white;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .batch-update-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .batch-update-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            color: #165DFF;
+        }
+
+        .batch-update-symbol {
+            background-color: #e8f3ff;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            color: #165DFF;
+        }
+
+        .batch-update-fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .batch-update-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .batch-update-field label {
+            font-size: 12px;
+            color: #86909C;
+            margin-bottom: 0;
+        }
+
+        .batch-update-field input {
+            padding: 8px 12px;
+            font-size: 13px;
+        }
+
+        .batch-update-current {
+            font-size: 12px;
+            color: #4e5969;
+            background-color: #f5f8ff;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .batch-update-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .batch-update-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .batch-update-btn-primary {
+            background-color: #165DFF;
+            color: white;
+        }
+
+        .batch-update-btn-primary:hover {
+            background-color: #0047cc;
+        }
+
+        .batch-update-btn-secondary {
+            background-color: #86909C;
+            color: white;
+        }
+
+        .batch-update-btn-secondary:hover {
+            background-color: #6b7785;
+        }
+
+        .batch-update-summary {
+            background-color: #f5f8ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #e1e8ff;
+        }
+
+        .batch-update-summary-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .batch-update-summary-total {
+            border-top: 1px solid #e1e8ff;
+            margin-top: 8px;
+            padding-top: 8px;
+            font-weight: 600;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+</head>
+<body>
+    <h1>📊 投资持仓管理（智能导入覆盖）</h1>
+
+    <!-- 顶部功能按钮区 -->
+    <div class="top-actions">
+        <button class="report-btn" id="openReportBtn">📈 投资报告</button>
+        <button class="drip-btn" id="openDripPlanBtn">⏰ 定投计划</button>
+        <button class="chart-btn" id="openChartBtn">📊 生成持仓分布图</button>
+        <button class="manage-type-btn" id="openTypeManageBtn">⚙️ 仓位类型配置</button>
+    </div>
+
+    <!-- 仓位类型配置弹窗 -->
+    <div class="modal" id="typeManageModal">
+        <div class="modal-content">
+            <span class="modal-close" id="modalClose">&times;</span>
+            <div class="modal-title">仓位类型配置（支持二级分类）</div>
+            
+            <div class="add-main-type-form">
+                <input type="text" class="main-type-input" id="newMainTypeName" placeholder="输入大类名称（如：红利、黄金）">
+                <button class="btn btn-primary" id="addMainTypeBtn" style="width: auto;">新增大类</button>
+            </div>
+
+            <div class="type-list" id="typeList"></div>
+        </div>
+    </div>
+
+    <!-- 持仓分布图弹窗 -->
+    <div class="modal modal-lg" id="chartModal">
+        <div class="modal-content">
+            <span class="modal-close" id="chartModalClose">&times;</span>
+            <div class="modal-title">📊 各大类持仓市值分布</div>
+            <div class="chart-container" id="chartContainer">
+                <!-- 动态生成的饼图会放在这里 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 定投计划弹窗 - 添加滚动条 -->
+    <div class="modal modal-lg" id="dripPlanModal">
+        <div class="modal-content" style="max-height: 90vh; display: flex; flex-direction: column;">
+            <span class="modal-close" id="dripPlanModalClose">&times;</span>
+            <div class="modal-title">⏰ 定投计划管理</div>
+            
+            <!-- 定投计划列表 - 添加滚动条 -->
+            <div class="drip-plan-list" id="dripPlanList" style="max-height: 350px; overflow-y: auto; padding-right: 5px;">
+                <!-- 定投计划列表会动态生成 -->
+            </div>
+
+            <div style="border-top: 1px solid #e8ebf0; margin: 20px 0;"></div>
+
+            <div class="modal-title" style="font-size: 18px;">➕ 新建定投计划</div>
+            <form id="dripPlanForm" style="overflow-y: auto; max-height: 300px; padding-right: 5px;">
+                <div class="drip-form-row">
+                    <div class="drip-form-group">
+                        <label for="dripRecord">选择投资标的</label>
+                        <select id="dripRecord" required>
+                            <option value="">请选择要定投的持仓</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="drip-form-row">
+                    <div class="drip-form-group">
+                        <label for="dripAmount">定投金额 (元)</label>
+                        <input type="number" id="dripAmount" step="0.01" min="0.01" required placeholder="例如：1000">
+                    </div>
+                    <div class="drip-form-group">
+                        <label for="dripFrequency">定投频率</label>
+                        <select id="dripFrequency" required>
+                            <option value="daily">每日</option>
+                            <option value="weekly">每周</option>
+                            <option value="monthly">每月</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="drip-form-row">
+                    <div class="drip-form-group">
+                        <label for="dripStartDate">开始日期</label>
+                        <input type="date" id="dripStartDate" required>
+                    </div>
+                    <div class="drip-form-group">
+                        <label for="dripEndDate">结束日期 <small style="color: #86909C;">(选填)</small></label>
+                        <input type="date" id="dripEndDate">
+                    </div>
+                </div>
+                <div class="drip-form-row">
+                    <div class="drip-form-group">
+                        <label for="dripRemark">备注</label>
+                        <input type="text" id="dripRemark" placeholder="例如：每月工资定投">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="dripSubmitBtn">创建定投计划</button>
+            </form>
+
+            <!-- 今日定投汇总 -->
+            <div class="drip-summary" id="dripSummary" style="display: none; margin-top: 15px; max-height: 200px; overflow-y: auto;">
+                <div class="drip-summary-title">📅 今日待执行定投</div>
+                <div id="dripSummaryList"></div>
+                <div class="drip-summary-item drip-summary-total">
+                    <span>合计金额：</span>
+                    <span id="dripSummaryTotal">0.00</span>
+                </div>
+                <button class="btn btn-success" id="executeDripBtn" style="margin-top: 10px;">⚡ 一键执行今日定投</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 投资报告弹窗 -->
+    <div class="modal modal-lg" id="reportModal">
+        <div class="modal-content">
+            <span class="modal-close" id="reportModalClose">&times;</span>
+            <div class="modal-header">
+                <div class="report-header">
+                    <div class="report-left-buttons">
+                        <button class="report-export-current-btn" id="exportCurrentDataBtn">
+                            📥 导出EXCEL用数据
+                        </button>
+                        <button class="report-batch-update-btn" id="batchUpdateMarketBtn">
+                            🔄 一键更新市值
+                        </button>
+                    </div>
+                    <div class="modal-title">📈 投资报告</div>
+                </div>
+            </div>
+            
+            <!-- 日期筛选 -->
+            <div class="report-filter">
+                <div class="report-filter-group">
+                    <label for="reportDate">选择日期</label>
+                    <input type="date" id="reportDate">
+                </div>
+                <button class="btn btn-primary" id="reportQueryBtn" style="width: auto; margin-top: 0;">查询</button>
+            </div>
+
+            <!-- 日期导航 -->
+            <div class="report-date-nav">
+                <button class="report-nav-btn" id="prevDayBtn" disabled>◀ 前一天</button>
+                <span class="report-date-title" id="currentReportDate"></span>
+                <button class="report-nav-btn" id="nextDayBtn" disabled>后一天 ▶</button>
+            </div>
+
+            <!-- 汇总数据 -->
+            <div class="report-summary" id="reportSummary">
+                <div class="report-summary-grid">
+                    <div class="report-summary-item">
+                        <div class="report-summary-label">总投入</div>
+                        <div class="report-summary-value" id="reportTotalInvestment">0.00</div>
+                    </div>
+                    <div class="report-summary-item">
+                        <div class="report-summary-label">总市值</div>
+                        <div class="report-summary-value" id="reportTotalMarketValue">0.00</div>
+                    </div>
+                    <div class="report-summary-item">
+                        <div class="report-summary-label">累计盈亏</div>
+                        <div class="report-summary-value" id="reportTotalProfitLoss">0.00</div>
+                    </div>
+                    <div class="report-summary-item">
+                        <div class="report-summary-label">当日盈亏</div>
+                        <div class="report-summary-value" id="reportDailyProfitLoss">0.00</div>
+                    </div>
+                    <div class="report-summary-item">
+                        <div class="report-summary-label">当日增持</div>
+                        <div class="report-summary-value profit" id="reportDailyAdd">0.00</div>
+                    </div>
+                    <div class="report-summary-item">
+                        <div class="report-summary-label">当日减持</div>
+                        <div class="report-summary-value loss" id="reportDailyReduce">0.00</div>
+                    </div>
+                    <div class="report-summary-item">
+                        <div class="report-summary-label">综合收益率</div>
+                        <div class="report-summary-value" id="reportOverallRate">0.00%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 持仓明细 -->
+            <div class="report-table" id="reportTable">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>大类</th>
+                            <th>子类</th>
+                            <th>标的</th>
+                            <th>成本</th>
+                            <th>市值</th>
+                            <th>收益</th>
+                            <th>收益率</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportTableBody">
+                        <tr>
+                            <td colspan="7" class="report-empty">请选择日期查看历史数据</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 底部按钮 -->
+            <div class="report-footer">
+                <button class="report-export-btn" id="exportReportBtn">导出报告</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 批量更新市值弹窗 -->
+    <div class="modal modal-lg" id="batchUpdateModal">
+        <div class="modal-content" style="max-height: 90vh; display: flex; flex-direction: column;">
+            <span class="modal-close" id="batchUpdateModalClose">&times;</span>
+            <div class="modal-title">🔄 一键更新市值</div>
+            
+            <!-- 批量更新说明 -->
+            <div class="batch-update-summary">
+                <div class="batch-update-summary-item">
+                    <span>待更新持仓数量：</span>
+                    <span id="batchUpdateCount">0</span>
+                </div>
+                <div class="batch-update-summary-item batch-update-summary-total">
+                    <span>当前总市值：</span>
+                    <span id="batchUpdateCurrentTotal">0.00</span>
+                </div>
+            </div>
+
+            <!-- 批量更新列表 - 带滚动条 -->
+            <div class="batch-update-list" id="batchUpdateList" style="max-height: 400px; overflow-y: auto; padding-right: 5px;">
+                <!-- 动态生成批量更新项 -->
+            </div>
+
+            <!-- 底部按钮 -->
+            <div class="batch-update-actions">
+                <button class="batch-update-btn batch-update-btn-secondary" id="batchUpdateCancelBtn">取消</button>
+                <button class="batch-update-btn batch-update-btn-primary" id="batchUpdateConfirmBtn">确认更新所有</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 市值更新弹窗 -->
+    <div class="modal modal-sm" id="updateMarketModal">
+        <div class="modal-content">
+            <span class="modal-close" id="updateModalClose">&times;</span>
+            <div class="modal-title" id="updateModalTitle">更新市值</div>
+            <form id="updateMarketForm">
+                <div class="form-group">
+                    <label id="updateCategoryLabel">红利 - 红利ETF</label>
+                </div>
+                <div class="form-group">
+                    <label for="updateMarketValue">当前市值 (元)</label>
+                    <input type="number" id="updateMarketValue" step="0.01" min="0" required placeholder="请输入当前市值">
+                </div>
+                <div class="form-group">
+                    <label for="updateTime">更新时间</label>
+                    <input type="datetime-local" id="updateTime" step="1" required>
+                </div>
+                <button type="submit" class="btn btn-success" id="updateMarketBtn">确认更新</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 左侧：数据看板 + 添加新记录 + 仓位增减持 -->
+        <div>
+            <!-- 总投入/总市值/累计盈亏/当日盈亏/当日增持/当日减持数据看板 -->
+            <div class="stats-card">
+                <div class="single-type-stats" id="singleTypeStats">
+                    <div class="single-type-title" id="singleTypeName">红利 类型统计</div>
+                    <div class="single-type-grid">
+                        <div class="stat-item">
+                            <div class="stat-label">类型投入金额</div>
+                            <div class="stat-value" id="singleTypeInvestment">0.00</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">类型目前市值</div>
+                            <div class="stat-value" id="singleTypeMarketValue">0.00</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">总投入</div>
+                        <div class="stat-value" id="totalInvestment">0.00</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">总市值</div>
+                        <div class="stat-value" id="totalMarketValue">0.00</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">累计盈亏</div>
+                        <div class="stat-value" id="totalProfitLoss">0.00</div>
+                    </div>
+                </div>
+
+                <div class="stats-grid-2">
+                    <div class="stat-item">
+                        <div class="stat-label">当日盈亏</div>
+                        <div class="stat-value" id="todayProfitLoss">0.00</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">当日增持</div>
+                        <div class="stat-value profit" id="todayAddAmount">0.00</div>
+                        <div class="stat-sub-value" id="todayAddCount">0笔</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">当日减持</div>
+                        <div class="stat-value loss" id="todayReduceAmount">0.00</div>
+                        <div class="stat-sub-value" id="todayReduceCount">0笔</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 添加新记录折叠窗 -->
+            <div class="collapse-card">
+                <div class="collapse-header" id="toggleAddRecord">
+                    <div class="collapse-title">
+                        <span>➕ 添加新记录</span>
+                    </div>
+                    <span class="collapse-icon" id="collapseIcon">▼</span>
+                </div>
+                <div class="collapse-content" id="addRecordContent">
+                    <form id="investmentForm">
+                        <div class="form-group">
+                            <label for="mainType">仓位大类</label>
+                            <select id="mainType" required>
+                                <option value="">请选择仓位大类</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="subType">仓位子类</label>
+                            <select id="subType" required>
+                                <option value="">请先选择仓位大类</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="symbol">投资标的 <small style="color: #86909C;">(自定义名称，如：茅台、苹果)</small></label>
+                            <input type="text" id="symbol" placeholder="请输入标的名称" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="amount">金额 (元)</label>
+                            <input type="number" id="amount" step="0.01" min="0" required placeholder="请输入金额">
+                        </div>
+                        <div class="form-group">
+                            <label for="date">日期</label>
+                            <input type="date" id="date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="income">收益 (元，亏损填负数)</label>
+                            <input type="number" id="income" step="0.01" placeholder="例如：盈利100填100，亏损50填-50">
+                        </div>
+                        <div class="form-group">
+                            <label for="remark">备注</label>
+                            <textarea id="remark" rows="3" placeholder="可选：记录投资说明等"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="formSubmitBtn">添加记录</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 仓位增减持折叠窗 -->
+            <div class="collapse-card">
+                <div class="collapse-header" id="toggleAdjustPosition">
+                    <div class="collapse-title">
+                        <span>🔄 仓位增减持</span>
+                    </div>
+                    <span class="collapse-icon" id="adjustCollapseIcon">▼</span>
+                </div>
+                <div class="collapse-content" id="adjustPositionContent">
+                    <form id="adjustPositionForm">
+                        <div class="form-group">
+                            <label for="adjustRecord">选择持仓</label>
+                            <select id="adjustRecord" required>
+                                <option value="">请选择要增减持的持仓</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="adjustAmount">增减金额 (元) <small style="color: #86909C;">正数增持，负数减持</small></label>
+                            <input type="number" id="adjustAmount" step="0.01" required placeholder="例如：增持1000填1000，减持500填-500">
+                        </div>
+                        <div class="form-group">
+                            <label for="adjustDate">日期</label>
+                            <input type="date" id="adjustDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="adjustRemark">备注</label>
+                            <textarea id="adjustRemark" rows="2" placeholder="可选：记录增减持原因等"></textarea>
+                        </div>
+                        
+                        <!-- 当前持仓信息 -->
+                        <div class="adjust-info" id="adjustInfo" style="display: none;">
+                            <div class="adjust-info-row">
+                                <span class="adjust-info-label">当前成本：</span>
+                                <span class="adjust-info-value" id="currentCost">0.00</span>
+                            </div>
+                            <div class="adjust-info-row">
+                                <span class="adjust-info-label">当前市值：</span>
+                                <span class="adjust-info-value" id="currentMarketValue">0.00</span>
+                            </div>
+                            <div class="adjust-info-row">
+                                <span class="adjust-info-label">当前收益：</span>
+                                <span class="adjust-info-value" id="currentIncome">0.00</span>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-success" id="adjustSubmitBtn">确认增减持</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：大类市值卡片 + 目前持仓列表 -->
+        <div>
+            <!-- 各大类市值卡片 -->
+            <div class="category-stats-card">
+                <div class="category-stats-header">
+                    <div class="category-stats-title">📈 各大类持仓市值</div>
+                    <div class="overall-rate" id="overallRate">
+                        <span class="overall-rate-label">综合收益率</span>
+                        <span class="overall-rate-value" id="overallRateValue">0.00%</span>
+                    </div>
+                </div>
+                <div class="category-grid" id="categoryGrid"></div>
+            </div>
+
+            <!-- 目前持仓列表（显示增减持具体金额） -->
+            <div class="records-card">
+                <div class="records-title">
+                    <div class="title-left">
+                        <span>📋 目前持仓</span>
+                        <div class="total-market-value-badge" id="totalMarketValueBadge">
+                            <span>总市值</span>
+                            <span id="badgeMarketValue">0.00</span>
+                        </div>
+                    </div>
+                    <div class="title-actions">
+                        <button class="btn btn-secondary" id="exportBtn">导出CSV</button>
+                        <label class="btn btn-secondary" for="importFile">导入CSV</label>
+                        <input type="file" id="importFile" accept=".csv">
+                        <button class="btn btn-danger" id="clearBtn">清空持仓</button>
+                    </div>
+                </div>
+
+                <!-- 筛选区域 -->
+                <div class="filter-area">
+                    <div class="filter-group">
+                        <label for="filterMainType">筛选大类</label>
+                        <select id="filterMainType">
+                            <option value="">全部大类</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="filterSubType">筛选子类</label>
+                        <select id="filterSubType">
+                            <option value="">全部子类</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="filterSymbol">投资标的</label>
+                        <input type="text" id="filterSymbol" placeholder="输入标的名称">
+                    </div>
+                    <div class="filter-group">
+                        <label for="filterStartDate">开始日期</label>
+                        <input type="date" id="filterStartDate">
+                    </div>
+                    <div class="filter-group">
+                        <label for="filterEndDate">结束日期</label>
+                        <input type="date" id="filterEndDate">
+                    </div>
+                    <button class="btn filter-btn" id="filterBtn">筛选</button>
+                    <button class="btn filter-reset-btn" id="filterResetBtn">重置</button>
+                </div>
+
+                <!-- 持仓列表 -->
+                <div class="records-list" id="recordsList">
+                    <div class="empty-tip">暂无持仓记录，点击"➕ 添加新记录"添加第一条吧！</div>
+                </div>
+
+                <!-- 列表底部合计 -->
+                <div class="records-footer" id="recordsFooter" style="display: none;">
+                    <div class="footer-label">筛选结果合计市值：</div>
+                    <div class="footer-amount" id="footerTotalAmount">0.00</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 日志面板 -->
+    <div class="log-panel">
+        <div class="log-header">
+            <div class="log-title">
+                <span>📋 操作日志</span>
+                <span class="log-count" id="logCount">0</span>
+            </div>
+            <div class="log-actions">
+                <button class="log-btn" id="exportLogBtn">导出日志</button>
+                <button class="log-btn" id="clearLogBtn">清空日志</button>
+            </div>
+        </div>
+        <div class="log-list" id="logList">
+            <div class="log-item">暂无操作日志</div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // 数据存储键名
+            const STORAGE_KEYS = {
+                TYPES: 'investment_types',
+                RECORDS: 'investment_records',
+                LOGS: 'investment_logs',
+                DRIP_PLANS: 'investment_drip_plans',
+                HISTORY_SNAPSHOTS: 'investment_history_snapshots'
+            };
+
+            // 生成ID
+            function generateId(prefix = '') {
+                return prefix + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            }
+
+            // 获取当前日期 (YYYY-MM-DD格式)
+            function getCurrentDate() {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            }
+
+            // 获取当前时间 (datetime-local格式)
+            function getCurrentDateTime() {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                const hours = String(now.getHours()).padStart(2, '0');
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+                const seconds = String(now.getSeconds()).padStart(2, '0');
+                return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
+            }
+
+            // 获取当前时间（日志格式）
+            function getCurrentTime() {
+                const now = new Date();
+                return now.toISOString().slice(0, 19).replace('T', ' ');
+            }
+
+            // 日志功能
+            function getLogs() {
+                const logsStr = localStorage.getItem(STORAGE_KEYS.LOGS);
+                return logsStr ? JSON.parse(logsStr) : [];
+            }
+
+            function saveLogs(logs) {
+                localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(logs));
+                renderLogs();
+            }
+
+            function addLog(action, category, detail, type = 'info') {
+                const logs = getLogs();
+                logs.unshift({
+                    id: generateId('log_'),
+                    time: getCurrentTime(), // 使用实时系统时间
+                    action, category, detail, type
+                });
+                if (logs.length > 200) logs.pop();
+                saveLogs(logs);
+            }
+
+            function renderLogs() {
+                const logs = getLogs();
+                const logList = document.getElementById('logList');
+                const logCount = document.getElementById('logCount');
+                
+                logCount.textContent = logs.length;
+                
+                if (logs.length === 0) {
+                    logList.innerHTML = '<div class="log-item">暂无操作日志</div>';
+                    return;
+                }
+                
+                logList.innerHTML = logs.map(log => {
+                    let typeClass = 'log-type-info';
+                    let typeText = '操作';
+                    
+                    switch(log.type) {
+                        case 'add': typeClass = 'log-type-add'; typeText = '新增'; break;
+                        case 'edit': typeClass = 'log-type-edit'; typeText = '编辑'; break;
+                        case 'delete': typeClass = 'log-type-delete'; typeText = '删除'; break;
+                        case 'update': typeClass = 'log-type-update'; typeText = '更新市值'; break;
+                        case 'adjust': typeClass = 'log-type-adjust'; typeText = '增减持'; break;
+                        case 'import': typeClass = 'log-type-import'; typeText = '导入'; break;
+                        case 'clear': typeClass = 'log-type-clear'; typeText = '清空'; break;
+                        case 'type': typeClass = 'log-type-type'; typeText = '类型配置'; break;
+                        case 'chart': typeClass = 'log-type-add'; typeText = '查看图表'; break;
+                        case 'export': typeClass = 'log-type-add'; typeText = '导出'; break;
+                        case 'drip': typeClass = 'log-type-add'; typeText = '定投'; break;
+                        case 'drip_create': typeClass = 'log-type-add'; typeText = '创建定投'; break;
+                        case 'drip_execute': typeClass = 'log-type-add'; typeText = '执行定投'; break;
+                        case 'drip_pause': typeClass = 'log-type-edit'; typeText = '暂停定投'; break;
+                        case 'drip_resume': typeClass = 'log-type-edit'; typeText = '恢复定投'; break;
+                        case 'drip_delete': typeClass = 'log-type-delete'; typeText = '删除定投'; break;
+                        case 'report': typeClass = 'log-type-add'; typeText = '查看报告'; break;
+                        case 'batch_update': typeClass = 'log-type-update'; typeText = '批量更新'; break;
+                    }
+                    
+                    return `
+                        <div class="log-item">
+                            <span class="log-time">${log.time}</span>
+                            <span class="log-type ${typeClass}">${typeText}</span>
+                            <strong>${log.action}</strong> - ${log.category} ${log.detail}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            function clearLogs() {
+                if (confirm('确定要清空所有操作日志吗？')) {
+                    localStorage.removeItem(STORAGE_KEYS.LOGS);
+                    renderLogs();
+                    addLog('清空日志', '系统', '手动清空所有日志', 'clear');
+                }
+            }
+
+            function exportLogs() {
+                const logs = getLogs();
+                if (logs.length === 0) {
+                    alert('暂无日志可导出！');
+                    return;
+                }
+                
+                let csvContent = '时间,操作类型,操作,分类,详情\n';
+                logs.forEach(log => {
+                    csvContent += `"${log.time}","${log.type}","${log.action}","${log.category}","${log.detail}"\n`;
+                });
+                
+                const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `操作日志_${new Date().toLocaleDateString().replace(/\//g, '-')}.csv`;
+                link.click();
+                URL.revokeObjectURL(url);
+                addLog('导出日志', '系统', `导出${logs.length}条日志`, 'info');
+            }
+
+            // 导出当前持仓数据（用于EXCEL）
+            function exportCurrentData() {
+                const records = getRecords();
+                const types = getTypes();
+                
+                if (records.length === 0) {
+                    alert('暂无持仓数据可导出！');
+                    return;
+                }
+                
+                // 准备CSV头 - 包含要求的字段
+                let csvContent = '日期,投资标的,成本,市值\n';
+                
+                // 添加每行数据
+                records.forEach(record => {
+                    const amount = parseFloat(record.amount) || 0;
+                    const income = parseFloat(record.income) || 0;
+                    const marketValue = amount + income;
+                    
+                    // 处理投资标的中的逗号
+                    let symbol = record.symbol || '未命名';
+                    if (symbol.includes(',')) {
+                        symbol = `"${symbol}"`;
+                    }
+                    
+                    const row = [
+                        record.date,
+                        symbol,
+                        amount.toFixed(2),
+                        marketValue.toFixed(2)
+                    ].join(',');
+                    
+                    csvContent += row + '\n';
+                });
+                
+                // 添加BOM以支持中文
+                const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+                
+                // 创建下载链接
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `当前持仓数据_${new Date().toLocaleDateString().replace(/\//g, '-')}.csv`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                
+                // 记录日志
+                addLog('导出当前数据', '导出EXCEL', `导出${records.length}条当前持仓记录`, 'export');
+            }
+
+            // 导出CSV功能（原有）
+            function exportCSV() {
+                const records = getRecords();
+                const types = getTypes();
+                
+                if (records.length === 0) {
+                    alert('暂无数据可导出！');
+                    return;
+                }
+                
+                // 准备CSV头
+                let csvContent = '大类,子类,投资标的,成本(元),日期,收益(元),市值(元),备注,增持次数,累计增持(元),累计减持(元)\n';
+                
+                // 添加每行数据
+                records.forEach(record => {
+                    const mainType = types.find(t => t.id === record.mainTypeId) || { name: '未知大类' };
+                    const subType = mainType.subTypes ? mainType.subTypes.find(s => s.id === record.subTypeId) : { name: '未知子类' };
+                    
+                    const amount = parseFloat(record.amount) || 0;
+                    const income = parseFloat(record.income) || 0;
+                    const marketValue = amount + income;
+                    const totalAdd = record.totalAdd || 0;
+                    const totalReduce = record.totalReduce || 0;
+                    
+                    // 处理备注中的逗号和引号
+                    let remark = record.remark || '';
+                    remark = remark.replace(/"/g, '""'); // 将双引号转义为两个双引号
+                    if (remark.includes(',') || remark.includes('"') || remark.includes('\n')) {
+                        remark = `"${remark}"`;
+                    }
+                    
+                    // 处理投资标的中的逗号
+                    let symbol = record.symbol || '';
+                    if (symbol.includes(',')) {
+                        symbol = `"${symbol}"`;
+                    }
+                    
+                    const row = [
+                        mainType.name,
+                        subType.name || '未知子类',
+                        symbol,
+                        amount.toFixed(2),
+                        record.date,
+                        income.toFixed(2),
+                        marketValue.toFixed(2),
+                        remark,
+                        record.adjustCount || 0,
+                        totalAdd.toFixed(2),
+                        totalReduce.toFixed(2)
+                    ].join(',');
+                    
+                    csvContent += row + '\n';
+                });
+                
+                // 添加BOM以支持中文
+                const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+                
+                // 创建下载链接
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `持仓数据_${new Date().toLocaleDateString().replace(/\//g, '-')}.csv`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                
+                // 记录日志
+                addLog('导出数据', '导出CSV', `导出${records.length}条持仓记录`, 'export');
+            }
+
+            // 增强版导入CSV（修复版）
+            function importCSV(file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const content = e.target.result;
+                        // 处理BOM头
+                        const cleanContent = content.charCodeAt(0) === 0xFEFF ? content.slice(1) : content;
+                        const lines = cleanContent.split('\n').filter(line => line.trim() !== '');
+                        if (lines.length <= 1) {
+                            alert('CSV文件内容为空！');
+                            return;
+                        }
+                        
+                        const types = getTypes();
+                        let records = getRecords(); // 现有记录
+                        let importCount = 0;
+                        let updateCount = 0;
+                        const errors = [];
+                        
+                        // 解析CSV行（处理引号内的逗号）
+                        function parseCSVLine(line) {
+                            const fields = [];
+                            let inQuote = false;
+                            let current = '';
+                            
+                            for (let i = 0; i < line.length; i++) {
+                                const char = line[i];
+                                if (char === '"' && !inQuote) {
+                                    inQuote = true;
+                                } else if (char === '"' && inQuote && line[i + 1] === '"') {
+                                    // 处理转义的双引号
+                                    current += '"';
+                                    i++;
+                                } else if (char === '"' && inQuote) {
+                                    inQuote = false;
+                                } else if (char === ',' && !inQuote) {
+                                    fields.push(current);
+                                    current = '';
+                                } else {
+                                    current += char;
+                                }
+                            }
+                            fields.push(current);
+                            
+                            return fields.map(f => f.trim());
+                        }
+                        
+                        for (let i = 1; i < lines.length; i++) {
+                            const line = lines[i].trim();
+                            const fields = parseCSVLine(line);
+                            
+                            // 根据字段数量判断格式
+                            const fieldsCount = fields.length;
+                            let mainTypeName, subTypeName, symbol, amount, date, income, remark, adjustCount = 0, totalAdd = 0, totalReduce = 0;
+                            
+                            if (fieldsCount >= 11) {
+                                // 新格式（包含所有字段）
+                                [mainTypeName, subTypeName, symbol, amount, date, income, , remark, adjustCount, totalAdd, totalReduce] = fields;
+                            } else if (fieldsCount >= 8) {
+                                // 中间格式
+                                [mainTypeName, subTypeName, symbol, amount, date, income, , remark] = fields;
+                            } else {
+                                errors.push(`第${i+1}行：字段数量不足`);
+                                continue;
+                            }
+                            
+                            if (!mainTypeName || !subTypeName || !amount || !date) {
+                                errors.push(`第${i+1}行：缺少必要字段`);
+                                continue;
+                            }
+                            
+                            const mainType = types.find(t => t.name === mainTypeName);
+                            if (!mainType) {
+                                errors.push(`第${i+1}行：大类"${mainTypeName}"不存在`);
+                                continue;
+                            }
+                            
+                            const subType = mainType.subTypes.find(s => s.name === subTypeName);
+                            if (!subType) {
+                                errors.push(`第${i+1}行：子类"${subTypeName}"不存在于大类"${mainTypeName}"`);
+                                continue;
+                            }
+                            
+                            const amountNum = parseFloat(amount);
+                            if (isNaN(amountNum) || amountNum <= 0) {
+                                errors.push(`第${i+1}行：成本必须为正数`);
+                                continue;
+                            }
+                            
+                            // 验证日期格式
+                            const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+                            if (!dateRegex.test(date)) {
+                                errors.push(`第${i+1}行：日期格式不正确，应为YYYY-MM-DD`);
+                                continue;
+                            }
+                            
+                            // 构建新记录对象
+                            const newRecord = {
+                                mainTypeId: mainType.id,
+                                subTypeId: subType.id,
+                                symbol: symbol || '',
+                                amount: amountNum.toFixed(2),
+                                date: date,
+                                income: parseFloat(income) || 0,
+                                remark: remark || '',
+                                adjustCount: parseInt(adjustCount) || 0,
+                                totalAdd: parseFloat(totalAdd) || 0,
+                                totalReduce: parseFloat(totalReduce) || 0,
+                                id: generateId('record_')
+                            };
+                            
+                            // 查找是否已存在相同标的（大类+子类+标的）
+                            const existingIndex = records.findIndex(r => 
+                                r.mainTypeId === mainType.id && 
+                                r.subTypeId === subType.id && 
+                                r.symbol === (symbol || '')
+                            );
+                            
+                            if (existingIndex >= 0) {
+                                // 覆盖更新，保留原ID
+                                const oldRecord = records[existingIndex];
+                                records[existingIndex] = {
+                                    ...newRecord,
+                                    id: oldRecord.id,
+                                    adjustCount: oldRecord.adjustCount + (parseInt(adjustCount) || 0),
+                                    totalAdd: (oldRecord.totalAdd || 0) + (parseFloat(totalAdd) || 0),
+                                    totalReduce: (oldRecord.totalReduce || 0) + (parseFloat(totalReduce) || 0)
+                                };
+                                updateCount++;
+                            } else {
+                                // 新增记录
+                                records.push(newRecord);
+                                importCount++;
+                            }
+                        }
+                        
+                        if (importCount > 0 || updateCount > 0) {
+                            saveRecords(records);
+                            alert(`导入完成！\n新增：${importCount}条\n更新：${updateCount}条\n失败：${errors.length}条`);
+                            if (errors.length > 0) {
+                                console.log('导入错误详情：', errors);
+                            }
+                            addLog('导入数据', '导入CSV', `新增${importCount}条，更新${updateCount}条，失败${errors.length}条`, 'import');
+                        } else {
+                            alert('没有成功导入任何记录！\n' + errors.join('\n'));
+                        }
+                    } catch (err) {
+                        alert('导入失败：' + err.message);
+                        console.error('导入错误详情：', err);
+                    }
+                };
+                reader.readAsText(file, 'UTF-8');
+            }
+
+            // 增强版饼图渲染函数
+            function renderPieChart() {
+                const types = getTypes();
+                const records = getRecords();
+                const chartContainer = document.getElementById('chartContainer');
+                
+                if (records.length === 0) {
+                    chartContainer.innerHTML = '<div class="no-data-chart">📭 暂无持仓数据，添加记录后查看分布图</div>';
+                    return;
+                }
+
+                // 计算各大类市值
+                const categoryData = [];
+                let totalMarketValue = 0;
+                const categoryMap = new Map();
+
+                types.forEach(type => {
+                    let investment = 0;
+                    let profitLoss = 0;
+                    
+                    records.forEach(record => {
+                        if (record.mainTypeId === type.id) {
+                            investment += parseFloat(record.amount) || 0;
+                            profitLoss += parseFloat(record.income) || 0;
+                        }
+                    });
+                    
+                    const marketValue = investment + profitLoss;
+                    if (marketValue > 0) {
+                        categoryMap.set(type.id, {
+                            name: type.name,
+                            value: marketValue,
+                            investment: investment,
+                            profitLoss: profitLoss
+                        });
+                        totalMarketValue += marketValue;
+                    }
+                });
+
+                if (categoryMap.size === 0) {
+                    chartContainer.innerHTML = '<div class="no-data-chart">💰 所有大类市值为0，无法生成分布图</div>';
+                    return;
+                }
+
+                // 转换为数组并排序（从大到小）
+                const sortedCategories = Array.from(categoryMap.values()).sort((a, b) => b.value - a.value);
+
+                // 颜色方案（更丰富的配色）
+                const colors = [
+                    '#165DFF', '#00B42A', '#FF7D00', '#F53F3F', 
+                    '#722ED1', '#14C9C9', '#F7BA1E', '#86909C',
+                    '#4E5969', '#9FDB1D', '#D91AD9', '#FFB6C1',
+                    '#2E5BFF', '#36CF7A', '#F9A65B', '#F76560'
+                ];
+
+                // 计算饼图角度
+                let currentAngle = 0;
+                const angles = [];
+                sortedCategories.forEach((item, index) => {
+                    const percentage = item.value / totalMarketValue;
+                    const angle = percentage * 360;
+                    currentAngle += angle;
+                    angles.push(currentAngle);
+                });
+
+                // 构建CSS变量
+                let cssVars = '';
+                sortedCategories.forEach((item, index) => {
+                    cssVars += `--color-${index + 1}: ${colors[index % colors.length]}; `;
+                    cssVars += `--angle-${index + 1}: ${angles[index]}deg; `;
+                });
+
+                // 构建饼图HTML
+                let pieHTML = `
+                    <div class="pie-chart" style="${cssVars}"></div>
+                `;
+
+                // 构建图例HTML
+                let legendHTML = '';
+                sortedCategories.forEach((item, index) => {
+                    const percentage = (item.value / totalMarketValue * 100).toFixed(2);
+                    const profitLoss = item.profitLoss;
+                    const rate = item.investment > 0 ? (profitLoss / item.investment * 100).toFixed(2) : 0;
+                    const rateClass = profitLoss > 0 ? 'profit' : profitLoss < 0 ? 'loss' : '';
+                    
+                    legendHTML += `
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: ${colors[index % colors.length]};"></div>
+                            <div class="legend-info">
+                                <span class="legend-name">${item.name}</span>
+                                <span class="legend-value">${item.value.toFixed(2)}元</span>
+                                <span class="legend-percent ${rateClass}">${percentage}%</span>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                // 添加总计和收益率信息
+                const totalProfitLoss = sortedCategories.reduce((sum, item) => sum + item.profitLoss, 0);
+                const totalInvestment = sortedCategories.reduce((sum, item) => sum + item.investment, 0);
+                const overallRate = totalInvestment > 0 ? (totalProfitLoss / totalInvestment * 100).toFixed(2) : 0;
+                const overallRateClass = totalProfitLoss > 0 ? 'profit' : totalProfitLoss < 0 ? 'loss' : '';
+
+                // 更新图表区域
+                chartContainer.innerHTML = pieHTML + `
+                    <div class="chart-stats">
+                        <div class="stats-header">
+                            <span>📈 大类市值占比</span>
+                            <span>总计：<span id="chartTotalValue">${totalMarketValue.toFixed(2)}</span> 元 | 
+                            <span class="${overallRateClass}">综合收益率 ${overallRate}%</span></span>
+                        </div>
+                        <div class="legend-grid">
+                            ${legendHTML}
+                        </div>
+                    </div>
+                `;
+                
+                // 记录日志
+                addLog('查看图表', '持仓分布', `生成${sortedCategories.length}个大类的市值分布图`, 'chart');
+            }
+
+            // 投资报告相关功能
+            function getHistorySnapshots() {
+                const snapsStr = localStorage.getItem(STORAGE_KEYS.HISTORY_SNAPSHOTS);
+                return snapsStr ? JSON.parse(snapsStr) : [];
+            }
+
+            function saveHistorySnapshot(date) {
+                const records = getRecords();
+                const types = getTypes();
+                const snapshots = getHistorySnapshots();
+                
+                // 检查是否已存在该日期的快照
+                const existingIndex = snapshots.findIndex(s => s.date === date);
+                
+                // 计算当日汇总数据
+                let totalInvestment = 0;
+                let totalMarketValue = 0;
+                let totalProfitLoss = 0;
+                
+                const positions = records.map(record => {
+                    const mainType = types.find(t => t.id === record.mainTypeId) || { name: '未知大类' };
+                    const subType = mainType.subTypes ? mainType.subTypes.find(s => s.id === record.subTypeId) : { name: '未知子类' };
+                    
+                    const amount = parseFloat(record.amount) || 0;
+                    const income = parseFloat(record.income) || 0;
+                    const marketValue = amount + income;
+                    
+                    totalInvestment += amount;
+                    totalMarketValue += marketValue;
+                    totalProfitLoss += income;
+                    
+                    return {
+                        mainType: mainType.name,
+                        subType: subType.name,
+                        symbol: record.symbol || '',
+                        amount: amount,
+                        marketValue: marketValue,
+                        income: income,
+                        rate: amount > 0 ? (income / amount * 100).toFixed(2) : 0
+                    };
+                });
+
+                // 计算当日盈亏（从日志中统计）
+                const logs = getLogs();
+                let dailyProfitLoss = 0;
+                let dailyAdd = 0;
+                let dailyReduce = 0;
+                
+                logs.forEach(log => {
+                    if (log.time.split(' ')[0] === date) {
+                        if (log.type === 'update') {
+                            const match = log.detail.match(/市值: [\d.]+ → ([\d.]+) 元/);
+                            if (match) {
+                                dailyProfitLoss += parseFloat(match[1]) || 0;
+                            }
+                        } else if (log.type === 'adjust') {
+                            const match = log.detail.match(/金额: ([\-\d.]+)元/);
+                            if (match) {
+                                const amount = parseFloat(match[1]);
+                                if (amount > 0) {
+                                    dailyAdd += amount;
+                                } else {
+                                    dailyReduce += Math.abs(amount);
+                                }
+                            }
+                        }
+                    }
+                });
+
+                const snapshot = {
+                    date: date,
+                    totalInvestment: totalInvestment,
+                    totalMarketValue: totalMarketValue,
+                    totalProfitLoss: totalProfitLoss,
+                    dailyProfitLoss: dailyProfitLoss,
+                    dailyAdd: dailyAdd,
+                    dailyReduce: dailyReduce,
+                    overallRate: totalInvestment > 0 ? (totalProfitLoss / totalInvestment * 100) : 0,
+                    positions: positions
+                };
+
+                if (existingIndex >= 0) {
+                    snapshots[existingIndex] = snapshot;
+                } else {
+                    snapshots.push(snapshot);
+                }
+
+                // 按日期排序
+                snapshots.sort((a, b) => a.date.localeCompare(b.date));
+                localStorage.setItem(STORAGE_KEYS.HISTORY_SNAPSHOTS, JSON.stringify(snapshots));
+                
+                return snapshot;
+            }
+
+            function loadReport(date) {
+                const reportDateEl = document.getElementById('currentReportDate');
+                const prevBtn = document.getElementById('prevDayBtn');
+                const nextBtn = document.getElementById('nextDayBtn');
+                
+                if (!date) {
+                    date = new Date().toISOString().split('T')[0];
+                }
+                
+                document.getElementById('reportDate').value = date;
+                reportDateEl.textContent = date;
+                
+                // 获取或创建快照
+                const snapshots = getHistorySnapshots();
+                let snapshot = snapshots.find(s => s.date === date);
+                
+                if (!snapshot) {
+                    // 如果没有快照，基于当前数据生成
+                    snapshot = saveHistorySnapshot(date);
+                }
+
+                // 更新汇总数据
+                document.getElementById('reportTotalInvestment').textContent = snapshot.totalInvestment.toFixed(2);
+                document.getElementById('reportTotalMarketValue').textContent = snapshot.totalMarketValue.toFixed(2);
+                
+                const totalProfitLossEl = document.getElementById('reportTotalProfitLoss');
+                totalProfitLossEl.textContent = snapshot.totalProfitLoss.toFixed(2);
+                totalProfitLossEl.className = 'report-summary-value ' + (snapshot.totalProfitLoss > 0 ? 'profit' : snapshot.totalProfitLoss < 0 ? 'loss' : '');
+                
+                const dailyProfitLossEl = document.getElementById('reportDailyProfitLoss');
+                dailyProfitLossEl.textContent = snapshot.dailyProfitLoss.toFixed(2);
+                dailyProfitLossEl.className = 'report-summary-value ' + (snapshot.dailyProfitLoss > 0 ? 'profit' : snapshot.dailyProfitLoss < 0 ? 'loss' : '');
+                
+                document.getElementById('reportDailyAdd').textContent = snapshot.dailyAdd.toFixed(2);
+                document.getElementById('reportDailyReduce').textContent = snapshot.dailyReduce.toFixed(2);
+                
+                const overallRateEl = document.getElementById('reportOverallRate');
+                overallRateEl.textContent = snapshot.overallRate.toFixed(2) + '%';
+                overallRateEl.className = 'report-summary-value ' + (snapshot.totalProfitLoss > 0 ? 'profit' : snapshot.totalProfitLoss < 0 ? 'loss' : '');
+
+                // 更新持仓明细
+                const tbody = document.getElementById('reportTableBody');
+                
+                if (snapshot.positions.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="report-empty">当日无持仓记录</td></tr>';
+                } else {
+                    tbody.innerHTML = snapshot.positions.map(pos => {
+                        const incomeClass = pos.income > 0 ? 'profit' : pos.income < 0 ? 'loss' : '';
+                        const rateClass = pos.rate > 0 ? 'profit' : pos.rate < 0 ? 'loss' : '';
+                        
+                        return `
+                            <tr>
+                                <td>${pos.mainType}</td>
+                                <td>${pos.subType}</td>
+                                <td>${pos.symbol || '-'}</td>
+                                <td>${pos.amount.toFixed(2)}</td>
+                                <td>${pos.marketValue.toFixed(2)}</td>
+                                <td class="${incomeClass}">${pos.income.toFixed(2)}</td>
+                                <td class="${rateClass}">${pos.rate}%</td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                // 更新导航按钮状态
+                const snapshotDates = snapshots.map(s => s.date);
+                const currentIndex = snapshotDates.indexOf(date);
+                
+                prevBtn.disabled = currentIndex <= 0;
+                nextBtn.disabled = currentIndex >= snapshotDates.length - 1;
+
+                // 记录日志
+                addLog('查看报告', '投资报告', `查看${date}的历史数据`, 'report');
+            }
+
+            function exportReport() {
+                const date = document.getElementById('reportDate').value;
+                const snapshots = getHistorySnapshots();
+                const snapshot = snapshots.find(s => s.date === date);
+                
+                if (!snapshot) {
+                    alert('没有找到该日期的数据！');
+                    return;
+                }
+
+                let csvContent = `日期,${date}\n\n`;
+                csvContent += '大类,子类,标的,成本(元),市值(元),收益(元),收益率(%)\n';
+                
+                snapshot.positions.forEach(pos => {
+                    csvContent += `${pos.mainType},${pos.subType},"${pos.symbol}",${pos.amount.toFixed(2)},${pos.marketValue.toFixed(2)},${pos.income.toFixed(2)},${pos.rate}%\n`;
+                });
+
+                csvContent += `\n汇总数据\n`;
+                csvContent += `总投入,${snapshot.totalInvestment.toFixed(2)}\n`;
+                csvContent += `总市值,${snapshot.totalMarketValue.toFixed(2)}\n`;
+                csvContent += `累计盈亏,${snapshot.totalProfitLoss.toFixed(2)}\n`;
+                csvContent += `当日盈亏,${snapshot.dailyProfitLoss.toFixed(2)}\n`;
+                csvContent += `当日增持,${snapshot.dailyAdd.toFixed(2)}\n`;
+                csvContent += `当日减持,${snapshot.dailyReduce.toFixed(2)}\n`;
+                csvContent += `综合收益率,${snapshot.overallRate.toFixed(2)}%\n`;
+
+                const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `投资报告_${date}.csv`;
+                link.click();
+                URL.revokeObjectURL(url);
+                
+                addLog('导出报告', '投资报告', `导出${date}的投资报告`, 'export');
+            }
+
+            // 批量更新市值功能
+            function openBatchUpdateModal() {
+                const records = getRecords();
+                const types = getTypes();
+                
+                if (records.length === 0) {
+                    alert('暂无持仓记录可更新！');
+                    return;
+                }
+
+                const batchUpdateList = document.getElementById('batchUpdateList');
+                const batchUpdateCount = document.getElementById('batchUpdateCount');
+                
+                // 计算当前总市值
+                let totalMarketValue = 0;
+                records.forEach(record => {
+                    const amount = parseFloat(record.amount) || 0;
+                    const income = parseFloat(record.income) || 0;
+                    totalMarketValue += amount + income;
+                });
+                
+                batchUpdateCount.textContent = records.length;
+                document.getElementById('batchUpdateCurrentTotal').textContent = totalMarketValue.toFixed(2);
+
+                // 生成批量更新列表
+                batchUpdateList.innerHTML = records.map((record, index) => {
+                    const mainType = types.find(t => t.id === record.mainTypeId) || { name: '未知大类' };
+                    const subType = mainType.subTypes ? mainType.subTypes.find(s => s.id === record.subTypeId) : { name: '未知子类' };
+                    
+                    const amount = parseFloat(record.amount) || 0;
+                    const income = parseFloat(record.income) || 0;
+                    const currentMarketValue = amount + income;
+                    
+                    return `
+                        <div class="batch-update-item" data-record-id="${record.id}" data-index="${index}">
+                            <div class="batch-update-header">
+                                <span>${mainType.name} - ${subType.name}</span>
+                                ${record.symbol ? `<span class="batch-update-symbol">${record.symbol}</span>` : ''}
+                            </div>
+                            <div class="batch-update-current">
+                                当前市值：${currentMarketValue.toFixed(2)} 元
+                            </div>
+                            <div class="batch-update-fields">
+                                <div class="batch-update-field">
+                                    <label>新市值 (元)</label>
+                                    <input type="number" class="batch-update-value" step="0.01" min="0" 
+                                           value="${currentMarketValue.toFixed(2)}" 
+                                           data-record-id="${record.id}" placeholder="输入新市值">
+                                </div>
+                                <div class="batch-update-field">
+                                    <label>更新时间</label>
+                                    <input type="datetime-local" class="batch-update-time" step="1" 
+                                           value="${getCurrentDateTime()}" 
+                                           data-record-id="${record.id}">
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                document.getElementById('batchUpdateModal').style.display = 'flex';
+            }
+
+            function executeBatchUpdate() {
+                const records = getRecords();
+                const types = getTypes();
+                const batchItems = document.querySelectorAll('.batch-update-item');
+                const updateResults = [];
+                
+                batchItems.forEach(item => {
+                    const recordId = item.dataset.recordId;
+                    const valueInput = item.querySelector('.batch-update-value');
+                    const timeInput = item.querySelector('.batch-update-time');
+                    
+                    const newMarketValue = parseFloat(valueInput.value);
+                    const updateTime = timeInput.value;
+                    
+                    if (isNaN(newMarketValue) || newMarketValue < 0) {
+                        alert(`请为记录输入有效的市值！`);
+                        return;
+                    }
+                    
+                    if (!updateTime) {
+                        alert(`请为记录选择更新时间！`);
+                        return;
+                    }
+                    
+                    const recordIndex = records.findIndex(r => r.id === recordId);
+                    if (recordIndex === -1) return;
+                    
+                    const record = records[recordIndex];
+                    const oldAmount = parseFloat(record.amount);
+                    const oldIncome = parseFloat(record.income || 0);
+                    const oldMarketValue = oldAmount + oldIncome;
+                    
+                    const newIncome = newMarketValue - oldAmount;
+                    
+                    records[recordIndex] = {
+                        ...record,
+                        income: newIncome.toFixed(2)
+                    };
+                    
+                    const mainType = types.find(t => t.id === record.mainTypeId) || { name: '未知大类' };
+                    const subType = mainType.subTypes ? mainType.subTypes.find(s => s.id === record.subTypeId) : { name: '未知子类' };
+                    
+                    updateResults.push({
+                        name: `${mainType.name} - ${subType.name}${record.symbol ? ' (' + record.symbol + ')' : ''}`,
+                        oldValue: oldMarketValue,
+                        newValue: newMarketValue,
+                        updateTime: updateTime
+                    });
+                });
+
+                if (updateResults.length > 0) {
+                    saveRecords(records);
+                    
+                    // 记录批量更新日志
+                    const successCount = updateResults.length;
+                    const totalOld = updateResults.reduce((sum, r) => sum + r.oldValue, 0);
+                    const totalNew = updateResults.reduce((sum, r) => sum + r.newValue, 0);
+                    
+                    addLog('批量更新市值', '批量更新', `更新${successCount}条记录，总市值: ${totalOld.toFixed(2)} → ${totalNew.toFixed(2)}元`, 'batch_update');
+                    
+                    // 记录每条更新详情
+                    updateResults.forEach(result => {
+                        addLog('更新市值', result.name, `市值: ${result.oldValue.toFixed(2)} → ${result.newValue.toFixed(2)} 元 (更新时间: ${result.updateTime})`, 'update');
+                    });
+                    
+                    alert(`批量更新完成！\n成功更新 ${successCount} 条持仓记录`);
+                    document.getElementById('batchUpdateModal').style.display = 'none';
+                }
+            }
+
+            // 定投计划相关功能
+            function getDripPlans() {
+                const plansStr = localStorage.getItem(STORAGE_KEYS.DRIP_PLANS);
+                return plansStr ? JSON.parse(plansStr) : [];
+            }
+
+            function saveDripPlans(plans) {
+                localStorage.setItem(STORAGE_KEYS.DRIP_PLANS, JSON.stringify(plans));
+                renderDripPlanList();
+                updateDripSummary();
+            }
+
+            function renderDripPlanList() {
+                const plans = getDripPlans();
+                const records = getRecords();
+                const types = getTypes();
+                const listEl = document.getElementById('dripPlanList');
+                
+                if (plans.length === 0) {
+                    listEl.innerHTML = '<div class="empty-tip">暂无定投计划，点击下方创建第一个定投计划吧！</div>';
+                    return;
+                }
+
+                listEl.innerHTML = plans.map(plan => {
+                    const record = records.find(r => r.id === plan.recordId);
+                    if (!record) return '';
+
+                    const mainType = types.find(t => t.id === record.mainTypeId) || { name: '未知大类' };
+                    const subType = mainType.subTypes ? mainType.subTypes.find(s => s.id === record.subTypeId) : { name: '未知子类' };
+                    
+                    const frequencyText = {
+                        'daily': '每日',
+                        'weekly': '每周',
+                        'monthly': '每月'
+                    }[plan.frequency] || plan.frequency;
+
+                    const statusClass = plan.status === 'active' ? 'status-active' : 'status-paused';
+                    const statusText = plan.status === 'active' ? '进行中' : '已暂停';
+
+                    return `
+                        <div class="drip-plan-item" data-id="${plan.id}">
+                            <div class="drip-plan-header">
+                                <div class="drip-plan-title">
+                                    ${mainType.name} - ${subType.name} 
+                                    ${record.symbol ? `<span class="drip-tag">${record.symbol}</span>` : ''}
+                                </div>
+                                <div class="drip-plan-status ${statusClass}">${statusText}</div>
+                            </div>
+                            <div class="drip-plan-detail">
+                                <div class="detail-row">
+                                    <span class="detail-label">定投金额：</span>
+                                    <span class="detail-value">${plan.amount}元</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">频率：</span>
+                                    <span class="detail-value">${frequencyText}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">开始日期：</span>
+                                    <span class="detail-value">${plan.startDate}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">结束日期：</span>
+                                    <span class="detail-value">${plan.endDate || '无'}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">已执行：</span>
+                                    <span class="detail-value">${plan.executedCount || 0}次</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">累计金额：</span>
+                                    <span class="detail-value profit">${((plan.executedCount || 0) * plan.amount).toFixed(2)}元</span>
+                                </div>
+                            </div>
+                            ${plan.remark ? `<div style="font-size: 12px; color: #86909C; margin-bottom: 10px;">📝 ${plan.remark}</div>` : ''}
+                            <div class="drip-plan-actions">
+                                ${plan.status === 'active' 
+                                    ? `<button class="drip-btn-sm drip-btn-pause" onclick="window.pauseDripPlan('${plan.id}')">⏸️ 暂停</button>`
+                                    : `<button class="drip-btn-sm drip-btn-resume" onclick="window.resumeDripPlan('${plan.id}')">▶️ 恢复</button>`
+                                }
+                                <button class="drip-btn-sm drip-btn-edit" onclick="window.editDripPlan('${plan.id}')">✏️ 编辑</button>
+                                <button class="drip-btn-sm drip-btn-delete" onclick="window.deleteDripPlan('${plan.id}')">🗑️ 删除</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            function updateDripSummary() {
+                const plans = getDripPlans();
+                const records = getRecords();
+                const types = getTypes();
+                const today = getCurrentDate(); // 使用系统日期
+                const summaryEl = document.getElementById('dripSummary');
+                const summaryListEl = document.getElementById('dripSummaryList');
+                const summaryTotalEl = document.getElementById('dripSummaryTotal');
+
+                // 筛选今日需要执行的定投计划
+                const todayPlans = plans.filter(plan => {
+                    if (plan.status !== 'active') return false;
+                    
+                    // 检查是否在有效期内
+                    if (plan.startDate > today) return false;
+                    if (plan.endDate && plan.endDate < today) return false;
+                    
+                    // 根据频率判断今天是否需要执行
+                    const planDate = new Date(plan.startDate);
+                    const todayDate = new Date(today);
+                    
+                    switch(plan.frequency) {
+                        case 'daily':
+                            return true; // 每日都执行
+                        case 'weekly':
+                            // 计算从开始日期到今天的周数差
+                            const weeksDiff = Math.floor((todayDate - planDate) / (7 * 24 * 60 * 60 * 1000));
+                            return weeksDiff >= 0; // 每周执行
+                        case 'monthly':
+                            // 判断是否是同一天
+                            return todayDate.getDate() === planDate.getDate();
+                        default:
+                            return false;
+                    }
+                });
+
+                if (todayPlans.length === 0) {
+                    summaryEl.style.display = 'none';
+                    return;
+                }
+
+                summaryEl.style.display = 'block';
+                
+                let totalAmount = 0;
+                let listHTML = '';
+
+                todayPlans.forEach(plan => {
+                    const record = records.find(r => r.id === plan.recordId);
+                    if (!record) return;
+
+                    const mainType = types.find(t => t.id === record.mainTypeId) || { name: '未知大类' };
+                    const subType = mainType.subTypes ? mainType.subTypes.find(s => s.id === record.subTypeId) : { name: '未知子类' };
+                    
+                    totalAmount += plan.amount;
+                    
+                    listHTML += `
+                        <div class="drip-summary-item">
+                            <span>${mainType.name} - ${subType.name} ${record.symbol ? '(' + record.symbol + ')' : ''}</span>
+                            <span>${plan.amount}元</span>
+                        </div>
+                    `;
+                });
+
+                summaryListEl.innerHTML = listHTML;
+                summaryTotalEl.textContent = totalAmount.toFixed(2);
+            }
+
+            function executeDripPlans() {
+                const plans = getDripPlans();
+                const records = getRecords();
+                const today = getCurrentDate(); // 使用系统日期
+                let executedCount = 0;
+                let totalAmount = 0;
+
+                // 筛选今日需要执行的定投计划
+                const todayPlans = plans.filter(plan => {
+                    if (plan.status !== 'active') return false;
+                    
+                    if (plan.startDate > today) return false;
+                    if (plan.endDate && plan.endDate < today) return false;
+                    
+                    const planDate = new Date(plan.startDate);
+                    const todayDate = new Date(today);
+                    
+                    switch(plan.frequency) {
+                        case 'daily':
+                            return true;
+                        case 'weekly':
+                            const weeksDiff = Math.floor((todayDate - planDate) / (7 * 24 * 60 * 60 * 1000));
+                            return weeksDiff >= 0;
+                        case 'monthly':
+                            return todayDate.getDate() === planDate.getDate();
+                        default:
+                            return false;
+                    }
+                });
+
+                if (todayPlans.length === 0) {
+                    alert('今日没有需要执行的定投计划！');
+                    return;
+                }
+
+                if (!confirm(`确定要执行今日的 ${todayPlans.length} 个定投计划，总计金额 ${todayPlans.reduce((sum, p) => sum + p.amount, 0).toFixed(2)} 元吗？`)) {
+                    return;
+                }
+
+                // 执行定投
+                todayPlans.forEach(plan => {
+                    const recordIndex = records.findIndex(r => r.id === plan.recordId);
+                    if (recordIndex === -1) return;
+
+                    const record = records[recordIndex];
+                    const oldAmount = parseFloat(record.amount);
+                    
+                    // 增持
+                    records[recordIndex] = {
+                        ...record,
+                        amount: (oldAmount + plan.amount).toFixed(2),
+                        adjustCount: (record.adjustCount || 0) + 1,
+                        totalAdd: (record.totalAdd || 0) + plan.amount
+                    };
+
+                    // 更新定投计划的执行次数
+                    const planIndex = plans.findIndex(p => p.id === plan.id);
+                    plans[planIndex].executedCount = (plan.executedCount || 0) + 1;
+                    plans[planIndex].lastExecuted = today;
+
+                    executedCount++;
+                    totalAmount += plan.amount;
+                });
+
+                if (executedCount > 0) {
+                    saveRecords(records);
+                    saveDripPlans(plans);
+                    alert(`定投执行完成！\n执行计划：${executedCount}个\n总金额：${totalAmount.toFixed(2)}元`);
+                    addLog('执行定投', '定投计划', `执行${executedCount}个计划，金额${totalAmount.toFixed(2)}元`, 'drip_execute');
+                }
+            }
+
+            function createDripPlan(formData) {
+                const plans = getDripPlans();
+                const records = getRecords();
+                
+                const newPlan = {
+                    id: generateId('drip_'),
+                    recordId: formData.recordId,
+                    amount: parseFloat(formData.amount),
+                    frequency: formData.frequency,
+                    startDate: formData.startDate,
+                    endDate: formData.endDate || null,
+                    remark: formData.remark || '',
+                    status: 'active',
+                    createdAt: getCurrentTime(),
+                    executedCount: 0,
+                    lastExecuted: null
+                };
+
+                plans.push(newPlan);
+                saveDripPlans(plans);
+                
+                const record = records.find(r => r.id === formData.recordId);
+                const types = getTypes();
+                const mainType = types.find(t => t.id === record.mainTypeId) || { name: '未知大类' };
+                const subType = mainType.subTypes ? mainType.subTypes.find(s => s.id === record.subTypeId) : { name: '未知子类' };
+                
+                addLog('创建定投', `${mainType.name} - ${subType.name} (${record.symbol})`, `金额: ${formData.amount}元, 频率: ${formData.frequency}`, 'drip_create');
+                
+                return newPlan;
+            }
+
+            function pauseDripPlan(planId) {
+                const plans = getDripPlans();
+                const plan = plans.find(p => p.id === planId);
+                if (plan) {
+                    plan.status = 'paused';
+                    saveDripPlans(plans);
+                    addLog('暂停定投', plan.remark || '定投计划', `暂停执行`, 'drip_pause');
+                }
+            }
+
+            function resumeDripPlan(planId) {
+                const plans = getDripPlans();
+                const plan = plans.find(p => p.id === planId);
+                if (plan) {
+                    plan.status = 'active';
+                    saveDripPlans(plans);
+                    addLog('恢复定投', plan.remark || '定投计划', `恢复执行`, 'drip_resume');
+                }
+            }
+
+            function deleteDripPlan(planId) {
+                if (!confirm('确定要删除这个定投计划吗？')) return;
+                
+                const plans = getDripPlans();
+                const plan = plans.find(p => p.id === planId);
+                const newPlans = plans.filter(p => p.id !== planId);
+                saveDripPlans(newPlans);
+                addLog('删除定投', plan?.remark || '定投计划', '删除定投计划', 'drip_delete');
+            }
+
+            function editDripPlan(planId) {
+                const plans = getDripPlans();
+                const plan = plans.find(p => p.id === planId);
+                if (!plan) return;
+
+                // 填充表单
+                document.getElementById('dripRecord').value = plan.recordId;
+                document.getElementById('dripAmount').value = plan.amount;
+                document.getElementById('dripFrequency').value = plan.frequency;
+                document.getElementById('dripStartDate').value = plan.startDate;
+                document.getElementById('dripEndDate').value = plan.endDate || '';
+                document.getElementById('dripRemark').value = plan.remark || '';
+
+                // 删除原计划
+                deleteDripPlan(planId);
+            }
+
+            // 绑定到window对象供onclick调用
+            window.pauseDripPlan = pauseDripPlan;
+            window.resumeDripPlan = resumeDripPlan;
+            window.deleteDripPlan = deleteDripPlan;
+            window.editDripPlan = editDripPlan;
+
+            // 数据功能
+            function initDefaultData() {
+                const defaultTypes = [
+                    { id: generateId('type_'), name: '红利', subTypes: [{ id: generateId('sub_'), name: '红利ETF' }, { id: generateId('sub_'), name: '高股息股票' }] },
+                    { id: generateId('type_'), name: '黄金', subTypes: [{ id: generateId('sub_'), name: '黄金ETF' }, { id: generateId('sub_'), name: '实物黄金' }] },
+                    { id: generateId('type_'), name: '股票', subTypes: [{ id: generateId('sub_'), name: '主板' }, { id: generateId('sub_'), name: '创业板' }, { id: generateId('sub_'), name: '港股' }] },
+                    { id: generateId('type_'), name: '理财', subTypes: [{ id: generateId('sub_'), name: '银行理财' }, { id: generateId('sub_'), name: '券商理财' }] },
+                    { id: generateId('type_'), name: '存单', subTypes: [{ id: generateId('sub_'), name: '大额存单' }, { id: generateId('sub_'), name: '定期存单' }] }
+                ];
+
+                if (!localStorage.getItem(STORAGE_KEYS.TYPES)) {
+                    localStorage.setItem(STORAGE_KEYS.TYPES, JSON.stringify(defaultTypes));
+                    addLog('初始化默认仓位类型', '系统', '创建5个大类', 'type');
+                }
+                if (!localStorage.getItem(STORAGE_KEYS.RECORDS)) {
+                    localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify([]));
+                }
+                if (!localStorage.getItem(STORAGE_KEYS.DRIP_PLANS)) {
+                    localStorage.setItem(STORAGE_KEYS.DRIP_PLANS, JSON.stringify([]));
+                }
+                if (!localStorage.getItem(STORAGE_KEYS.HISTORY_SNAPSHOTS)) {
+                    localStorage.setItem(STORAGE_KEYS.HISTORY_SNAPSHOTS, JSON.stringify([]));
+                }
+            }
+
+            function getTypes() {
+                const typesStr = localStorage.getItem(STORAGE_KEYS.TYPES);
+                return typesStr ? JSON.parse(typesStr) : [];
+            }
+
+            function saveTypes(types) {
+                localStorage.setItem(STORAGE_KEYS.TYPES, JSON.stringify(types));
+                updateTypeSelectors();
+                renderTypeList();
+                renderCategoryStats();
+            }
+
+            function getRecords() {
+                const recordsStr = localStorage.getItem(STORAGE_KEYS.RECORDS);
+                return recordsStr ? JSON.parse(recordsStr) : [];
+            }
+
+            function saveRecords(records) {
+                localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(records));
+                renderRecordsList();
+                calculateStats();
+                renderCategoryStats();
+                updateAdjustRecordSelector();
+                updateDripRecordSelector();
+                updateDripSummary();
+                
+                // 保存今日快照
+                const today = getCurrentDate();
+                saveHistorySnapshot(today);
+            }
+
+            function updateDripRecordSelector() {
+                const records = getRecords();
+                const types = getTypes();
+                const select = document.getElementById('dripRecord');
+                
+                select.innerHTML = '<option value="">请选择要定投的持仓</option>';
+                
+                if (records.length === 0) {
+                    select.innerHTML = '<option value="">暂无持仓记录，请先添加持仓</option>';
+                    return;
+                }
+                
+                records.forEach(record => {
+                    const mainType = types.find(t => t.id === record.mainTypeId) || { name: '未知大类' };
+                    const subType = mainType.subTypes ? mainType.subTypes.find(s => s.id === record.subTypeId) : { name: '未知子类' };
+                    
+                    const option = document.createElement('option');
+                    option.value = record.id;
+                    option.textContent = `${mainType.name} - ${subType.name} - ${record.symbol || '无标的'} (成本:${record.amount}元)`;
+                    select.appendChild(option);
+                });
+            }
+
+            function updateTypeSelectors() {
+                const types = getTypes();
+                const mainTypeSelect = document.getElementById('mainType');
+                const filterMainTypeSelect = document.getElementById('filterMainType');
+                
+                [mainTypeSelect, filterMainTypeSelect].forEach(select => {
+                    select.innerHTML = select.id === 'filterMainType' 
+                        ? '<option value="">全部大类</option>' 
+                        : '<option value="">请选择仓位大类</option>';
+                    
+                    types.forEach(type => {
+                        const option = document.createElement('option');
+                        option.value = type.id;
+                        option.textContent = type.name;
+                        select.appendChild(option);
+                    });
+                });
+
+                mainTypeSelect.removeEventListener('change', updateSubTypeSelector);
+                mainTypeSelect.addEventListener('change', updateSubTypeSelector);
+                filterMainTypeSelect.removeEventListener('change', updateFilterSubTypeSelector);
+                filterMainTypeSelect.addEventListener('change', updateFilterSubTypeSelector);
+            }
+
+            function updateSubTypeSelector() {
+                const mainTypeId = document.getElementById('mainType').value;
+                const subTypeSelect = document.getElementById('subType');
+                const types = getTypes();
+                
+                subTypeSelect.innerHTML = '<option value="">请选择仓位子类</option>';
+                
+                if (!mainTypeId) return;
+                
+                const targetType = types.find(type => type.id === mainTypeId);
+                if (targetType && targetType.subTypes.length) {
+                    targetType.subTypes.forEach(subType => {
+                        const option = document.createElement('option');
+                        option.value = subType.id;
+                        option.textContent = subType.name;
+                        subTypeSelect.appendChild(option);
+                    });
+                }
+            }
+
+            function updateFilterSubTypeSelector() {
+                const mainTypeId = document.getElementById('filterMainType').value;
+                const subTypeSelect = document.getElementById('filterSubType');
+                const types = getTypes();
+                
+                subTypeSelect.innerHTML = '<option value="">全部子类</option>';
+                
+                if (!mainTypeId) return;
+                
+                const targetType = types.find(type => type.id === mainTypeId);
+                if (targetType && targetType.subTypes.length) {
+                    targetType.subTypes.forEach(subType => {
+                        const option = document.createElement('option');
+                        option.value = subType.id;
+                        option.textContent = subType.name;
+                        subTypeSelect.appendChild(option);
+                    });
+                }
+            }
+
+            // 更新增减持下拉框
+            function updateAdjustRecordSelector() {
+                const records = getRecords();
+                const types = getTypes();
+                const select = document.getElementById('adjustRecord');
+                
+                select.innerHTML = '<option value="">请选择要增减持的持仓</option>';
+                
+                if (records.length === 0) {
+                    select.innerHTML = '<option value="">暂无持仓记录</option>';
+                    return;
+                }
+                
+                records.forEach((record, index) => {
+                    const mainType = types.find(t => t.id === record.mainTypeId) || { name: '未知大类' };
+                    const subType = mainType.subTypes ? mainType.subTypes.find(s => s.id === record.subTypeId) : { name: '未知子类' };
+                    
+                    const option = document.createElement('option');
+                    option.value = index;
+                    option.textContent = `${mainType.name} - ${subType.name} - ${record.symbol || '无标的'} (成本:${record.amount}元)`;
+                    select.appendChild(option);
+                });
+            }
+
+            // 显示当前持仓信息
+            function showAdjustInfo() {
+                const select = document.getElementById('adjustRecord');
+                const index = select.value;
+                
+                if (index === '') {
+                    document.getElementById('adjustInfo').style.display = 'none';
+                    return;
+                }
+                
+                const records = getRecords();
+                const record = records[index];
+                const amount = parseFloat(record.amount);
+                const income = parseFloat(record.income || 0);
+                const marketValue = amount + income;
+                
+                document.getElementById('currentCost').textContent = amount.toFixed(2);
+                document.getElementById('currentMarketValue').textContent = marketValue.toFixed(2);
+                document.getElementById('currentIncome').textContent = income.toFixed(2);
+                
+                document.getElementById('adjustInfo').style.display = 'block';
+            }
+
+            function renderTypeList() {
+                const types = getTypes();
+                const typeList = document.getElementById('typeList');
+                typeList.innerHTML = '';
+                
+                types.forEach((type, index) => {
+                    const typeItem = document.createElement('div');
+                    typeItem.className = 'type-item';
+                    typeItem.dataset.id = type.id;
+                    
+                    typeItem.innerHTML = `
+                        <div class="type-main-info">
+                            <div class="type-main-name">${type.name}</div>
+                            <div class="sub-type-list" id="subTypeList_${type.id}">
+                                ${type.subTypes.map(sub => `
+                                    <div class="sub-type-item" data-subid="${sub.id}">
+                                        <div class="sub-type-name">${sub.name}</div>
+                                        <div class="sub-type-actions">
+                                            <button class="type-btn type-btn-edit sub-type-edit" data-id="${type.id}" data-subid="${sub.id}">编辑</button>
+                                            <button class="type-btn type-btn-delete sub-type-delete" data-id="${type.id}" data-subid="${sub.id}">删除</button>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <div class="add-sub-type-form">
+                                <input type="text" class="sub-type-input" id="newSubTypeName_${type.id}" placeholder="输入子类名称">
+                                <button class="btn btn-primary add-sub-type-btn" data-id="${type.id}" style="width: auto; padding: 8px 10px; font-size: 12px;">添加子类</button>
+                            </div>
+                        </div>
+                        <div class="type-actions">
+                            <button class="type-btn type-btn-view" data-id="${type.id}">查看统计</button>
+                            <button class="type-btn type-btn-edit main-type-edit" data-id="${type.id}">编辑名称</button>
+                            <button class="type-btn type-btn-delete main-type-delete" data-id="${type.id}">删除大类</button>
+                        </div>
+                    `;
+                    
+                    typeList.appendChild(typeItem);
+                });
+
+                bindTypeEvents();
+                
+                new Sortable(typeList, {
+                    animation: 150,
+                    ghostClass: 'dragging',
+                    onEnd: function(e) {
+                        const types = getTypes();
+                        const movedType = types.splice(e.oldIndex, 1)[0];
+                        types.splice(e.newIndex, 0, movedType);
+                        saveTypes(types);
+                        addLog('拖拽排序', '类型管理', `移动大类"${movedType.name}"`, 'type');
+                    }
+                });
+            }
+
+            function bindTypeEvents() {
+                const types = getTypes();
+                
+                document.getElementById('addMainTypeBtn').addEventListener('click', () => {
+                    const newName = document.getElementById('newMainTypeName').value.trim();
+                    if (!newName) {
+                        alert('请输入大类名称！');
+                        return;
+                    }
+                    
+                    if (types.some(type => type.name === newName)) {
+                        alert('该大类名称已存在！');
+                        return;
+                    }
+                    
+                    const newType = {
+                        id: generateId('type_'),
+                        name: newName,
+                        subTypes: []
+                    };
+                    
+                    types.push(newType);
+                    saveTypes(types);
+                    document.getElementById('newMainTypeName').value = '';
+                    addLog('新增大类', newName, '创建新大类', 'type');
+                });
+
+                document.querySelectorAll('.main-type-edit').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const typeId = this.dataset.id;
+                        const targetType = types.find(type => type.id === typeId);
+                        const oldName = targetType.name;
+                        const newName = prompt('请输入新的大类名称', targetType.name);
+                        
+                        if (!newName || newName.trim() === '') return;
+                        if (types.some(type => type.id !== typeId && type.name === newName.trim())) {
+                            alert('该大类名称已存在！');
+                            return;
+                        }
+                        
+                        targetType.name = newName.trim();
+                        saveTypes(types);
+                        addLog('编辑大类', `${oldName} → ${newName}`, '修改大类名称', 'type');
+                    });
+                });
+
+                document.querySelectorAll('.main-type-delete').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const typeId = this.dataset.id;
+                        const targetType = types.find(type => type.id === typeId);
+                        const records = getRecords();
+                        
+                        if (records.some(record => record.mainTypeId === typeId)) {
+                            alert('该大类下存在投资记录，无法删除！');
+                            return;
+                        }
+                        
+                        if (confirm('确定要删除该大类吗？')) {
+                            const newTypes = types.filter(type => type.id !== typeId);
+                            saveTypes(newTypes);
+                            addLog('删除大类', targetType.name, '删除大类及其子类', 'type');
+                        }
+                    });
+                });
+
+                document.querySelectorAll('.add-sub-type-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const typeId = this.dataset.id;
+                        const inputId = 'newSubTypeName_' + typeId;
+                        const newName = document.getElementById(inputId).value.trim();
+                        
+                        if (!newName) {
+                            alert('请输入子类名称！');
+                            return;
+                        }
+                        
+                        const targetType = types.find(type => type.id === typeId);
+                        if (targetType.subTypes.some(sub => sub.name === newName)) {
+                            alert('该子类名称已存在！');
+                            return;
+                        }
+                        
+                        targetType.subTypes.push({
+                            id: generateId('sub_'),
+                            name: newName
+                        });
+                        saveTypes(types);
+                        document.getElementById(inputId).value = '';
+                        addLog('添加子类', `${targetType.name} - ${newName}`, '新增子类', 'type');
+                    });
+                });
+
+                document.querySelectorAll('.sub-type-edit').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const typeId = this.dataset.id;
+                        const subId = this.dataset.subid;
+                        const targetType = types.find(type => type.id === typeId);
+                        const targetSub = targetType.subTypes.find(sub => sub.id === subId);
+                        const oldName = targetSub.name;
+                        
+                        const newName = prompt('请输入新的子类名称', targetSub.name);
+                        if (!newName || newName.trim() === '') return;
+                        
+                        if (targetType.subTypes.some(sub => sub.id !== subId && sub.name === newName.trim())) {
+                            alert('该子类名称已存在！');
+                            return;
+                        }
+                        
+                        targetSub.name = newName.trim();
+                        saveTypes(types);
+                        addLog('编辑子类', `${targetType.name} - ${oldName} → ${newName}`, '修改子类名称', 'type');
+                    });
+                });
+
+                document.querySelectorAll('.sub-type-delete').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const typeId = this.dataset.id;
+                        const subId = this.dataset.subid;
+                        const targetType = types.find(type => type.id === typeId);
+                        const targetSub = targetType.subTypes.find(sub => sub.id === subId);
+                        const records = getRecords();
+                        
+                        if (records.some(record => record.subTypeId === subId)) {
+                            alert('该子类下存在投资记录，无法删除！');
+                            return;
+                        }
+                        
+                        if (confirm('确定要删除该子类吗？')) {
+                            targetType.subTypes = targetType.subTypes.filter(sub => sub.id !== subId);
+                            saveTypes(types);
+                            addLog('删除子类', `${targetType.name} - ${targetSub.name}`, '删除子类', 'type');
+                        }
+                    });
+                });
+
+                document.querySelectorAll('.type-btn-view').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const typeId = this.dataset.id;
+                        const targetType = types.find(type => type.id === typeId);
+                        showSingleTypeStats(typeId, targetType.name);
+                        document.getElementById('typeManageModal').style.display = 'none';
+                        addLog('查看统计', targetType.name, '查看大类统计', 'type');
+                    });
+                });
+            }
+
+            // 市值更新
+            let currentUpdateRecord = null;
+
+            function openUpdateModal(record, mainTypeName, subTypeName, symbol) {
+                currentUpdateRecord = record;
+                document.getElementById('updateCategoryLabel').textContent = `${mainTypeName} - ${subTypeName}${symbol ? ' (' + symbol + ')' : ''}`;
+                
+                const currentMarketValue = (parseFloat(record.amount) + parseFloat(record.income || 0)).toFixed(2);
+                document.getElementById('updateMarketValue').value = currentMarketValue;
+                
+                // 设置可编辑的当前时间
+                document.getElementById('updateTime').value = getCurrentDateTime();
+                
+                document.getElementById('updateMarketModal').style.display = 'flex';
+            }
+
+            // 渲染持仓列表（显示增减持具体金额）
+            function renderRecordsList(filteredRecords = null) {
+                const records = filteredRecords || getRecords();
+                const recordsList = document.getElementById('recordsList');
+                const recordsFooter = document.getElementById('recordsFooter');
+                const footerTotalAmount = document.getElementById('footerTotalAmount');
+                const types = getTypes();
+                
+                let totalMarketValue = 0;
+                records.forEach(record => {
+                    totalMarketValue += (parseFloat(record.amount) + parseFloat(record.income || 0));
+                });
+
+                recordsList.innerHTML = '';
+                
+                if (records.length === 0) {
+                    recordsList.innerHTML = '<div class="empty-tip">暂无持仓记录，点击"➕ 添加新记录"添加第一条吧！</div>';
+                    recordsFooter.style.display = 'none';
+                    return;
+                }
+
+                recordsFooter.style.display = 'flex';
+                footerTotalAmount.textContent = totalMarketValue.toFixed(2);
+
+                records.forEach((record, index) => {
+                    const mainType = types.find(t => t.id === record.mainTypeId) || { name: '未知大类' };
+                    const subType = mainType.subTypes ? mainType.subTypes.find(s => s.id === record.subTypeId) : { name: '未知子类' };
+                    
+                    const recordItem = document.createElement('div');
+                    recordItem.className = 'record-item';
+                    recordItem.dataset.index = index;
+                    
+                    const amount = parseFloat(record.amount);
+                    const income = parseFloat(record.income || 0);
+                    const marketValue = amount + income;
+                    const incomeClass = income > 0 ? 'profit' : income < 0 ? 'loss' : '';
+                    
+                    // 计算累计增持和减持金额
+                    const totalAdd = record.totalAdd || 0;
+                    const totalReduce = record.totalReduce || 0;
+                    
+                    recordItem.innerHTML = `
+                        <div class="record-info">
+                            <div class="record-type">
+                                ${mainType.name} - ${subType.name || '未知子类'}
+                                ${record.symbol ? `<span class="record-tag">${record.symbol}</span>` : ''}
+                                ${totalAdd > 0 ? `<span class="adjust-amount-badge profit">+${totalAdd.toFixed(2)}</span>` : ''}
+                                ${totalReduce > 0 ? `<span class="adjust-amount-badge loss">-${totalReduce.toFixed(2)}</span>` : ''}
+                            </div>
+                            <div class="record-details">
+                                <div class="detail-item">
+                                    <span class="detail-label">日期</span>
+                                    <span class="detail-value">${record.date}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">成本</span>
+                                    <span class="detail-value">${amount.toFixed(2)}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">市值</span>
+                                    <span class="detail-value">${marketValue.toFixed(2)}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">收益</span>
+                                    <span class="detail-value ${incomeClass}">${income.toFixed(2)}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">增持</span>
+                                    <span class="detail-value profit">${totalAdd.toFixed(2)}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">减持</span>
+                                    <span class="detail-value loss">${totalReduce.toFixed(2)}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="record-amount">${marketValue.toFixed(2)}</div>
+                        <div class="type-actions">
+                            <button class="type-btn type-btn-update record-update" data-index="${index}">更新市值</button>
+                            <button class="type-btn type-btn-delete record-delete" data-index="${index}">删除</button>
+                        </div>
+                    `;
+                    
+                    recordsList.appendChild(recordItem);
+                });
+
+                bindRecordEvents();
+            }
+
+            function bindRecordEvents() {
+                document.querySelectorAll('.record-update').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const index = this.dataset.index;
+                        const records = getRecords();
+                        const record = records[index];
+                        const types = getTypes();
+                        
+                        const mainType = types.find(t => t.id === record.mainTypeId) || { name: '未知大类' };
+                        const subType = mainType.subTypes ? mainType.subTypes.find(s => s.id === record.subTypeId) : { name: '未知子类' };
+                        
+                        openUpdateModal(record, mainType.name, subType.name, record.symbol);
+                    });
+                });
+
+                document.querySelectorAll('.record-delete').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const index = this.dataset.index;
+                        const records = getRecords();
+                        const record = records[index];
+                        const types = getTypes();
+                        const mainType = types.find(t => t.id === record.mainTypeId) || { name: '未知大类' };
+                        const subType = mainType.subTypes ? mainType.subTypes.find(s => s.id === record.subTypeId) : { name: '未知子类' };
+                        
+                        if (confirm('确定要删除这条持仓记录吗？')) {
+                            records.splice(index, 1);
+                            saveRecords(records);
+                            addLog('删除记录', `${mainType.name} - ${subType.name}${record.symbol ? ' (' + record.symbol + ')' : ''}`, `成本: ${record.amount}元`, 'delete');
+                        }
+                    });
+                });
+            }
+
+            // 计算统计数据（增加当日增持/减持）
+            function calculateStats() {
+                const records = getRecords();
+                const today = getCurrentDate(); // 使用系统日期
+                
+                let totalInvestment = 0;
+                let totalProfitLoss = 0;
+                let todayProfitLoss = 0;
+                let todayAddAmount = 0;
+                let todayAddCount = 0;
+                let todayReduceAmount = 0;
+                let todayReduceCount = 0;
+                
+                records.forEach(record => {
+                    const amount = parseFloat(record.amount) || 0;
+                    const income = parseFloat(record.income) || 0;
+                    
+                    totalInvestment += amount;
+                    totalProfitLoss += income;
+                    
+                    if (record.date === today) {
+                        todayProfitLoss += income;
+                    }
+                });
+
+                const totalMarketValue = totalInvestment + totalProfitLoss;
+                const overallRate = totalInvestment > 0 ? (totalProfitLoss / totalInvestment * 100).toFixed(2) : 0;
+
+                document.getElementById('totalInvestment').textContent = totalInvestment.toFixed(2);
+                document.getElementById('totalMarketValue').textContent = totalMarketValue.toFixed(2);
+                
+                document.getElementById('badgeMarketValue').textContent = totalMarketValue.toFixed(2);
+                
+                const totalProfitLossEl = document.getElementById('totalProfitLoss');
+                totalProfitLossEl.textContent = totalProfitLoss.toFixed(2);
+                totalProfitLossEl.className = 'stat-value ' + (totalProfitLoss > 0 ? 'profit' : totalProfitLoss < 0 ? 'loss' : '');
+                
+                const todayProfitLossEl = document.getElementById('todayProfitLoss');
+                todayProfitLossEl.textContent = todayProfitLoss.toFixed(2);
+                todayProfitLossEl.className = 'stat-value ' + (todayProfitLoss > 0 ? 'profit' : todayProfitLoss < 0 ? 'loss' : '');
+
+                // 当日增持/减持（从日志中统计）
+                const logs = getLogs();
+                logs.forEach(log => {
+                    if (log.time.split(' ')[0] === today && log.type === 'adjust') {
+                        const match = log.detail.match(/金额: ([\-\d.]+)元/);
+                        if (match) {
+                            const amount = parseFloat(match[1]);
+                            if (amount > 0) {
+                                todayAddAmount += amount;
+                                todayAddCount++;
+                            } else if (amount < 0) {
+                                todayReduceAmount += Math.abs(amount);
+                                todayReduceCount++;
+                            }
+                        }
+                    }
+                });
+
+                document.getElementById('todayAddAmount').textContent = todayAddAmount.toFixed(2);
+                document.getElementById('todayAddCount').textContent = todayAddCount + '笔';
+                document.getElementById('todayReduceAmount').textContent = todayReduceAmount.toFixed(2);
+                document.getElementById('todayReduceCount').textContent = todayReduceCount + '笔';
+
+                const overallRateEl = document.getElementById('overallRateValue');
+                overallRateEl.textContent = overallRate + '%';
+                overallRateEl.className = 'overall-rate-value ' + (totalProfitLoss > 0 ? 'profit' : totalProfitLoss < 0 ? 'loss' : '');
+            }
+
+            function showSingleTypeStats(typeId, typeName) {
+                const records = getRecords();
+                const singleTypeStatsEl = document.getElementById('singleTypeStats');
+                const singleTypeNameEl = document.getElementById('singleTypeName');
+                const singleTypeInvestmentEl = document.getElementById('singleTypeInvestment');
+                const singleTypeMarketValueEl = document.getElementById('singleTypeMarketValue');
+                
+                let typeInvestment = 0;
+                let typeProfitLoss = 0;
+                
+                records.forEach(record => {
+                    if (record.mainTypeId === typeId) {
+                        typeInvestment += parseFloat(record.amount) || 0;
+                        typeProfitLoss += parseFloat(record.income) || 0;
+                    }
+                });
+                
+                const typeMarketValue = typeInvestment + typeProfitLoss;
+                
+                singleTypeNameEl.textContent = `${typeName} 类型统计`;
+                singleTypeInvestmentEl.textContent = typeInvestment.toFixed(2);
+                singleTypeMarketValueEl.textContent = typeMarketValue.toFixed(2);
+                
+                singleTypeStatsEl.style.display = 'block';
+            }
+
+            function renderCategoryStats() {
+                const types = getTypes();
+                const records = getRecords();
+                const categoryGrid = document.getElementById('categoryGrid');
+                
+                categoryGrid.innerHTML = '';
+                
+                types.forEach(type => {
+                    let investment = 0;
+                    let profitLoss = 0;
+                    
+                    records.forEach(record => {
+                        if (record.mainTypeId === type.id) {
+                            investment += parseFloat(record.amount) || 0;
+                            profitLoss += parseFloat(record.income) || 0;
+                        }
+                    });
+                    
+                    const marketValue = investment + profitLoss;
+                    const rate = investment > 0 ? (profitLoss / investment * 100).toFixed(2) : 0;
+                    const rateClass = profitLoss > 0 ? 'profit' : profitLoss < 0 ? 'loss' : '';
+                    
+                    const categoryItem = document.createElement('div');
+                    categoryItem.className = 'category-item';
+                    categoryItem.innerHTML = `
+                        <div class="category-name">
+                            ${type.name}
+                            <span class="expand-icon">▼</span>
+                        </div>
+                        <div class="category-value">${marketValue.toFixed(2)} 元</div>
+                        <div class="category-rate ${rateClass}">收益率：${rate}%</div>
+                        <div class="sub-category-list" id="subCategoryList_${type.id}">
+                            ${type.subTypes.map(sub => {
+                                let subInvestment = 0;
+                                let subProfitLoss = 0;
+                                records.forEach(record => {
+                                    if (record.subTypeId === sub.id) {
+                                        subInvestment += parseFloat(record.amount) || 0;
+                                        subProfitLoss += parseFloat(record.income) || 0;
+                                    }
+                                });
+                                const subMarketValue = subInvestment + subProfitLoss;
+                                return `
+                                    <div class="sub-category-item">
+                                        <div class="sub-category-name">${sub.name}</div>
+                                        <div class="sub-category-value">${subMarketValue.toFixed(2)} 元</div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                    
+                    categoryItem.addEventListener('click', function(e) {
+                        const icon = this.querySelector('.expand-icon');
+                        const subList = this.querySelector('.sub-category-list');
+                        if (subList.style.display === 'block') {
+                            subList.style.display = 'none';
+                            icon.textContent = '▼';
+                        } else {
+                            subList.style.display = 'block';
+                            icon.textContent = '▲';
+                        }
+                    });
+                    
+                    categoryGrid.appendChild(categoryItem);
+                });
+            }
+
+            function filterRecords() {
+                const mainTypeId = document.getElementById('filterMainType').value;
+                const subTypeId = document.getElementById('filterSubType').value;
+                const filterSymbol = document.getElementById('filterSymbol').value.toLowerCase().trim();
+                const startDate = document.getElementById('filterStartDate').value;
+                const endDate = document.getElementById('filterEndDate').value;
+                
+                let filteredRecords = getRecords();
+                
+                if (mainTypeId) {
+                    filteredRecords = filteredRecords.filter(record => record.mainTypeId === mainTypeId);
+                }
+                if (subTypeId) {
+                    filteredRecords = filteredRecords.filter(record => record.subTypeId === subTypeId);
+                }
+                if (filterSymbol) {
+                    filteredRecords = filteredRecords.filter(record => 
+                        record.symbol && record.symbol.toLowerCase().includes(filterSymbol)
+                    );
+                }
+                if (startDate) {
+                    filteredRecords = filteredRecords.filter(record => record.date >= startDate);
+                }
+                if (endDate) {
+                    filteredRecords = filteredRecords.filter(record => record.date <= endDate);
+                }
+                
+                renderRecordsList(filteredRecords);
+                addLog('筛选记录', '筛选', `大类:${mainTypeId || '全部'} 子类:${subTypeId || '全部'} 标的:${filterSymbol || '全部'}`, 'info');
+            }
+
+            function initPage() {
+                initDefaultData();
+                renderTypeList();
+                updateTypeSelectors();
+                renderRecordsList();
+                calculateStats();
+                renderCategoryStats();
+                renderLogs();
+                updateAdjustRecordSelector();
+                updateDripRecordSelector();
+                renderDripPlanList();
+                updateDripSummary();
+                
+                const today = getCurrentDate(); // 使用系统日期
+                document.getElementById('date').value = today;
+                document.getElementById('adjustDate').value = today;
+                document.getElementById('dripStartDate').value = today;
+                
+                // 添加新记录折叠面板
+                const toggleAddBtn = document.getElementById('toggleAddRecord');
+                const addContent = document.getElementById('addRecordContent');
+                const addIcon = document.getElementById('collapseIcon');
+                
+                addContent.classList.remove('expanded');
+                addIcon.textContent = '▼';
+                
+                toggleAddBtn.addEventListener('click', function() {
+                    if (addContent.classList.contains('expanded')) {
+                        addContent.classList.remove('expanded');
+                        addIcon.textContent = '▼';
+                    } else {
+                        addContent.classList.add('expanded');
+                        addIcon.textContent = '▲';
+                    }
+                });
+
+                // 仓位增减持折叠面板
+                const toggleAdjustBtn = document.getElementById('toggleAdjustPosition');
+                const adjustContent = document.getElementById('adjustPositionContent');
+                const adjustIcon = document.getElementById('adjustCollapseIcon');
+                
+                adjustContent.classList.remove('expanded');
+                adjustIcon.textContent = '▼';
+                
+                toggleAdjustBtn.addEventListener('click', function() {
+                    if (adjustContent.classList.contains('expanded')) {
+                        adjustContent.classList.remove('expanded');
+                        adjustIcon.textContent = '▼';
+                    } else {
+                        adjustContent.classList.add('expanded');
+                        adjustIcon.textContent = '▲';
+                    }
+                });
+
+                // 增减持选择变更时显示当前信息
+                document.getElementById('adjustRecord').addEventListener('change', showAdjustInfo);
+                
+                // 弹窗事件
+                document.getElementById('openTypeManageBtn').addEventListener('click', () => {
+                    document.getElementById('typeManageModal').style.display = 'flex';
+                });
+                
+                document.getElementById('modalClose').addEventListener('click', () => {
+                    document.getElementById('typeManageModal').style.display = 'none';
+                });
+                
+                document.getElementById('typeManageModal').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('typeManageModal')) {
+                        document.getElementById('typeManageModal').style.display = 'none';
+                    }
+                });
+
+                // 图表弹窗
+                document.getElementById('openChartBtn').addEventListener('click', () => {
+                    renderPieChart();
+                    document.getElementById('chartModal').style.display = 'flex';
+                });
+                
+                document.getElementById('chartModalClose').addEventListener('click', () => {
+                    document.getElementById('chartModal').style.display = 'none';
+                });
+                
+                document.getElementById('chartModal').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('chartModal')) {
+                        document.getElementById('chartModal').style.display = 'none';
+                    }
+                });
+
+                // 定投计划弹窗
+                document.getElementById('openDripPlanBtn').addEventListener('click', () => {
+                    updateDripRecordSelector();
+                    renderDripPlanList();
+                    updateDripSummary();
+                    document.getElementById('dripPlanModal').style.display = 'flex';
+                });
+                
+                document.getElementById('dripPlanModalClose').addEventListener('click', () => {
+                    document.getElementById('dripPlanModal').style.display = 'none';
+                });
+                
+                document.getElementById('dripPlanModal').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('dripPlanModal')) {
+                        document.getElementById('dripPlanModal').style.display = 'none';
+                    }
+                });
+
+                // 定投表单提交
+                document.getElementById('dripPlanForm').addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    
+                    const formData = {
+                        recordId: document.getElementById('dripRecord').value,
+                        amount: document.getElementById('dripAmount').value,
+                        frequency: document.getElementById('dripFrequency').value,
+                        startDate: document.getElementById('dripStartDate').value,
+                        endDate: document.getElementById('dripEndDate').value,
+                        remark: document.getElementById('dripRemark').value
+                    };
+
+                    if (!formData.recordId) {
+                        alert('请选择要定投的持仓！');
+                        return;
+                    }
+
+                    const amount = parseFloat(formData.amount);
+                    if (isNaN(amount) || amount <= 0) {
+                        alert('请输入有效的定投金额！');
+                        return;
+                    }
+
+                    createDripPlan(formData);
+                    this.reset();
+                    document.getElementById('dripStartDate').value = getCurrentDate();
+                    
+                    // 刷新列表
+                    renderDripPlanList();
+                    updateDripSummary();
+                    
+                    alert('定投计划创建成功！');
+                });
+
+                // 一键执行定投
+                document.getElementById('executeDripBtn').addEventListener('click', executeDripPlans);
+
+                // 投资报告弹窗
+                document.getElementById('openReportBtn').addEventListener('click', () => {
+                    const today = getCurrentDate();
+                    loadReport(today);
+                    document.getElementById('reportModal').style.display = 'flex';
+                });
+                
+                document.getElementById('reportModalClose').addEventListener('click', () => {
+                    document.getElementById('reportModal').style.display = 'none';
+                });
+                
+                document.getElementById('reportModal').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('reportModal')) {
+                        document.getElementById('reportModal').style.display = 'none';
+                    }
+                });
+
+                // 导出当前数据按钮
+                document.getElementById('exportCurrentDataBtn').addEventListener('click', exportCurrentData);
+
+                // 批量更新市值按钮
+                document.getElementById('batchUpdateMarketBtn').addEventListener('click', openBatchUpdateModal);
+                document.getElementById('batchUpdateModalClose').addEventListener('click', () => {
+                    document.getElementById('batchUpdateModal').style.display = 'none';
+                });
+                document.getElementById('batchUpdateCancelBtn').addEventListener('click', () => {
+                    document.getElementById('batchUpdateModal').style.display = 'none';
+                });
+                document.getElementById('batchUpdateConfirmBtn').addEventListener('click', executeBatchUpdate);
+                
+                document.getElementById('batchUpdateModal').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('batchUpdateModal')) {
+                        document.getElementById('batchUpdateModal').style.display = 'none';
+                    }
+                });
+
+                // 报告查询
+                document.getElementById('reportQueryBtn').addEventListener('click', () => {
+                    const date = document.getElementById('reportDate').value;
+                    if (date) {
+                        loadReport(date);
+                    }
+                });
+
+                // 前一天/后一天导航
+                document.getElementById('prevDayBtn').addEventListener('click', () => {
+                    const snapshots = getHistorySnapshots();
+                    const currentDate = document.getElementById('reportDate').value;
+                    const currentIndex = snapshots.findIndex(s => s.date === currentDate);
+                    if (currentIndex > 0) {
+                        loadReport(snapshots[currentIndex - 1].date);
+                    }
+                });
+
+                document.getElementById('nextDayBtn').addEventListener('click', () => {
+                    const snapshots = getHistorySnapshots();
+                    const currentDate = document.getElementById('reportDate').value;
+                    const currentIndex = snapshots.findIndex(s => s.date === currentDate);
+                    if (currentIndex < snapshots.length - 1) {
+                        loadReport(snapshots[currentIndex + 1].date);
+                    }
+                });
+
+                // 导出报告
+                document.getElementById('exportReportBtn').addEventListener('click', exportReport);
+
+                // 市值更新弹窗
+                document.getElementById('updateModalClose').addEventListener('click', () => {
+                    document.getElementById('updateMarketModal').style.display = 'none';
+                });
+                
+                document.getElementById('updateMarketModal').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('updateMarketModal')) {
+                        document.getElementById('updateMarketModal').style.display = 'none';
+                    }
+                });
+
+                document.getElementById('updateMarketForm').addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    
+                    if (!currentUpdateRecord) return;
+                    
+                    const newMarketValue = parseFloat(document.getElementById('updateMarketValue').value);
+                    if (isNaN(newMarketValue) || newMarketValue < 0) {
+                        alert('请输入有效的市值！');
+                        return;
+                    }
+                    
+                    const updateTime = document.getElementById('updateTime').value;
+                    if (!updateTime) {
+                        alert('请选择更新时间！');
+                        return;
+                    }
+                    
+                    const records = getRecords();
+                    const recordIndex = records.findIndex(r => r.id === currentUpdateRecord.id);
+                    
+                    if (recordIndex === -1) {
+                        alert('记录不存在或已被修改！');
+                        document.getElementById('updateMarketModal').style.display = 'none';
+                        return;
+                    }
+                    
+                    const oldAmount = parseFloat(records[recordIndex].amount);
+                    const oldIncome = parseFloat(records[recordIndex].income || 0);
+                    const oldMarketValue = oldAmount + oldIncome;
+                    
+                    const newIncome = newMarketValue - oldAmount;
+                    
+                    records[recordIndex].income = newIncome.toFixed(2);
+                    
+                    saveRecords(records);
+                    
+                    const types = getTypes();
+                    const mainType = types.find(t => t.id === records[recordIndex].mainTypeId) || { name: '未知大类' };
+                    const subType = mainType.subTypes ? mainType.subTypes.find(s => s.id === records[recordIndex].subTypeId) : { name: '未知子类' };
+                    
+                    addLog('更新市值', `${mainType.name} - ${subType.name}${records[recordIndex].symbol ? ' (' + records[recordIndex].symbol + ')' : ''}`, `市值: ${oldMarketValue.toFixed(2)} → ${newMarketValue.toFixed(2)} 元 (更新时间: ${updateTime})`, 'update');
+                    
+                    document.getElementById('updateMarketModal').style.display = 'none';
+                    currentUpdateRecord = null;
+                });
+
+                // 添加记录表单提交
+                document.getElementById('investmentForm').addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    
+                    const mainTypeId = document.getElementById('mainType').value;
+                    const subTypeId = document.getElementById('subType').value;
+                    const symbol = document.getElementById('symbol').value.trim();
+                    const amount = document.getElementById('amount').value.trim();
+                    const date = document.getElementById('date').value;
+                    let income = document.getElementById('income').value.trim();
+                    const remark = document.getElementById('remark').value.trim();
+                    
+                    if (!mainTypeId || !subTypeId) {
+                        alert('请选择完整的大类和子类！');
+                        return;
+                    }
+                    if (!symbol) {
+                        alert('请输入投资标的名称！');
+                        return;
+                    }
+                    const amountNum = parseFloat(amount);
+                    if (isNaN(amountNum) || amountNum <= 0) {
+                        alert('金额必须大于0！');
+                        return;
+                    }
+                    if (!date) {
+                        alert('请选择日期！');
+                        return;
+                    }
+                    
+                    const records = getRecords();
+                    const types = getTypes();
+                    const mainType = types.find(t => t.id === mainTypeId) || { name: '未知大类' };
+                    const subType = mainType.subTypes ? mainType.subTypes.find(s => s.id === subTypeId) : { name: '未知子类' };
+                    
+                    const submitBtn = document.getElementById('formSubmitBtn');
+                    
+                    if (submitBtn.dataset.editIndex !== undefined) {
+                        const index = submitBtn.dataset.editIndex;
+                        const oldRecord = records[index];
+                        
+                        records[index] = {
+                            mainTypeId,
+                            subTypeId,
+                            symbol,
+                            amount: amountNum.toFixed(2),
+                            date,
+                            income: parseFloat(income) || 0,
+                            remark,
+                            adjustCount: oldRecord.adjustCount || 0,
+                            totalAdd: oldRecord.totalAdd || 0,
+                            totalReduce: oldRecord.totalReduce || 0,
+                            id: oldRecord.id || generateId('record_')
+                        };
+                        
+                        submitBtn.textContent = '添加记录';
+                        delete submitBtn.dataset.editIndex;
+                        
+                        addLog('编辑记录', `${mainType.name} - ${subType.name} (${symbol})`, `成本: ${amount}元, 收益: ${income || 0}元`, 'edit');
+                    } else {
+                        const newRecord = {
+                            mainTypeId,
+                            subTypeId,
+                            symbol,
+                            amount: amountNum.toFixed(2),
+                            date,
+                            income: parseFloat(income) || 0,
+                            remark,
+                            adjustCount: 0,
+                            totalAdd: 0,
+                            totalReduce: 0,
+                            id: generateId('record_')
+                        };
+                        records.push(newRecord);
+                        
+                        addLog('添加记录', `${mainType.name} - ${subType.name} (${symbol})`, `成本: ${amount}元, 收益: ${income || 0}元`, 'add');
+                    }
+                    
+                    saveRecords(records);
+                    this.reset();
+                    document.getElementById('date').value = getCurrentDate();
+                    submitBtn.textContent = '添加记录';
+                    delete submitBtn.dataset.editIndex;
+                });
+
+                // 增减持表单提交
+                document.getElementById('adjustPositionForm').addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    
+                    const index = document.getElementById('adjustRecord').value;
+                    if (index === '') {
+                        alert('请选择要增减持的持仓！');
+                        return;
+                    }
+                    
+                    const adjustAmount = parseFloat(document.getElementById('adjustAmount').value);
+                    if (isNaN(adjustAmount) || adjustAmount === 0) {
+                        alert('请输入有效的增减金额（不能为0）！');
+                        return;
+                    }
+                    
+                    const date = document.getElementById('adjustDate').value;
+                    if (!date) {
+                        alert('请选择日期！');
+                        return;
+                    }
+                    
+                    const remark = document.getElementById('adjustRemark').value.trim();
+                    const records = getRecords();
+                    const record = records[index];
+                    
+                    // 计算新的成本和收益
+                    const oldAmount = parseFloat(record.amount);
+                    const oldIncome = parseFloat(record.income || 0);
+                    
+                    let newAmount, newIncome;
+                    let totalAdd = record.totalAdd || 0;
+                    let totalReduce = record.totalReduce || 0;
+                    
+                    if (adjustAmount > 0) {
+                        // 增持
+                        newAmount = oldAmount + adjustAmount;
+                        newIncome = oldIncome;
+                        totalAdd += adjustAmount;
+                    } else {
+                        // 减持（负数）
+                        const reduceAmount = Math.abs(adjustAmount);
+                        if (reduceAmount > oldAmount) {
+                            alert('减持金额不能超过当前成本！');
+                            return;
+                        }
+                        
+                        // 按比例减少收益
+                        const currentRate = oldIncome / oldAmount;
+                        newAmount = oldAmount - reduceAmount;
+                        newIncome = newAmount * currentRate;
+                        totalReduce += reduceAmount;
+                    }
+                    
+                    // 更新记录
+                    records[index] = {
+                        ...record,
+                        amount: newAmount.toFixed(2),
+                        income: newIncome.toFixed(2),
+                        adjustCount: (record.adjustCount || 0) + 1,
+                        totalAdd: totalAdd,
+                        totalReduce: totalReduce,
+                        remark: remark ? (record.remark ? record.remark + ' | ' + remark : remark) : record.remark
+                    };
+                    
+                    saveRecords(records);
+                    
+                    const types = getTypes();
+                    const mainType = types.find(t => t.id === record.mainTypeId) || { name: '未知大类' };
+                    const subType = mainType.subTypes ? mainType.subTypes.find(s => s.id === record.subTypeId) : { name: '未知子类' };
+                    
+                    const action = adjustAmount > 0 ? '增持' : '减持';
+                    addLog(action, `${mainType.name} - ${subType.name} (${record.symbol})`, `金额: ${adjustAmount.toFixed(2)}元`, 'adjust');
+                    
+                    // 重置表单
+                    document.getElementById('adjustAmount').value = '';
+                    document.getElementById('adjustRemark').value = '';
+                    document.getElementById('adjustRecord').value = '';
+                    document.getElementById('adjustInfo').style.display = 'none';
+                    
+                    alert(`${action}成功！`);
+                });
+
+                // 筛选按钮
+                document.getElementById('filterBtn').addEventListener('click', filterRecords);
+                document.getElementById('filterResetBtn').addEventListener('click', function() {
+                    document.getElementById('filterMainType').value = '';
+                    document.getElementById('filterSubType').innerHTML = '<option value="">全部子类</option>';
+                    document.getElementById('filterSymbol').value = '';
+                    document.getElementById('filterStartDate').value = '';
+                    document.getElementById('filterEndDate').value = '';
+                    renderRecordsList();
+                    addLog('重置筛选', '筛选', '清除所有筛选条件', 'info');
+                });
+
+                // 导出
+                document.getElementById('exportBtn').addEventListener('click', exportCSV);
+
+                // 清空记录
+                document.getElementById('clearBtn').addEventListener('click', function() {
+                    if (confirm('确定要清空所有持仓记录吗？此操作不可恢复！')) {
+                        const recordCount = getRecords().length;
+                        saveRecords([]);
+                        addLog('清空持仓', '系统', `清空${recordCount}条持仓记录`, 'clear');
+                    }
+                });
+
+                // 导入（使用增强版）
+                document.getElementById('importFile').addEventListener('change', function(e) {
+                    const file = e.target.files[0];
+                    if (file) {
+                        importCSV(file);
+                    }
+                    this.value = '';
+                });
+
+                // 日志操作
+                document.getElementById('exportLogBtn').addEventListener('click', exportLogs);
+                document.getElementById('clearLogBtn').addEventListener('click', clearLogs);
+            }
+
+            window.addEventListener('DOMContentLoaded', initPage);
+        })();
+    </script>
+</body>
+</html>
